@@ -383,6 +383,159 @@ class Keyflow(unittest.TestCase):
         self.assertTrue(self.invoke("demo", command=[*CLI[:-1], str(dest / "scripts/keyflow.py")])["demo"])
         self.assertNotEqual(install("--apply").returncode, 0)
 
+    def launch_flow(self, key="flow", task="帮我认真研究一下这个项目值不值得做，最后给我一个明确建议。", *extra):
+        self.scenario("flow")
+        cmd = ["flow", task, *extra]
+        preview = self.invoke(*cmd)
+        return self.invoke(*cmd, "--key", key, "--expect-selection", preview["selection_id"], "--launch")
+
+    def test_three_steps_replay_and_final_evidence(self):
+        first = self.launch_flow()
+        self.assertEqual(first["index"], 1)
+        self.assertNotIn("认真研究", json.dumps(first, ensure_ascii=False))
+        self.assertEqual(self.invoke("advance", "flow")["state"], "ready_to_advance")
+        self.invoke("advance", "flow", "--event", "different", code=2)
+        second = self.invoke("advance", "flow", "--event", first["dispatchId"])
+        self.assertEqual(second["index"], 2)
+        self.assertNotIn("report-codex", self.sent()[1]["body"])
+        duplicate = self.invoke("advance", "flow", "--event", first["dispatchId"])
+        self.assertEqual(duplicate["state"], "already_handled")
+        last = self.invoke("advance", "flow", "--event", second["dispatchId"])
+        self.assertEqual(last["followUpOf"], first["dispatchId"])
+        self.assertIn("report-antigravity", self.sent()[2]["body"])
+        self.assertEqual(self.invoke("advance", "flow", "--output")["reports"],
+                         ["report-codex", "report-antigravity", "report-original"])
+        self.assertEqual(self.invoke("advance", "flow", "--event", last["dispatchId"])["state"], "completed")
+        self.assertEqual(len(self.sent()), 3)
+
+    def test_flow_debate_and_read_only_receipt(self):
+        self.scenario("flow")
+        plan = self.invoke("flow", "让两个模型互相讨论一下")
+        self.assertEqual([s["role"] for s in plan["steps"]], ["research", "discuss", "revise"])
+        self.invoke("follow", "old", "补一下完成回执", "--launch", "--key", "nudge", code=2)
+        self.assertFalse(self.sent())
+
+    def test_flow_refuses_changed_policy(self):
+        first = self.launch_flow()
+        config = self.policy(allowed_agents=["codex"])
+        self.invoke("advance", "flow", "--event", first["dispatchId"], *config, code=2)
+        self.assertEqual(len(self.sent()), 1)
+
+    def test_flow_limits_and_drift(self):
+        args = ["flow", "整理周报并独立复核"]
+        self.invoke(*args, "--max-steps", "2", code=2)
+        self.invoke(*args, "--launch", "--key", "invalid", code=2)
+        expected = self.invoke(*args)["selection_id"]
+        (self.base / "new").write_text("new", encoding="utf-8")
+        self.invoke(*args, "--launch", "--key", "invalid", "--expect-selection", expected,
+                    "--material", "new", code=2)
+        self.invoke("flow", "只问进度", code=2)
+        self.invoke("flow", "发布周报并核对", code=2)
+        self.assertFalse(self.sent())
+
+    def test_wait_pause_and_missing_receipt_no_reminders(self):
+        start = self.launch_flow("flow", "整理周报并复核", "--timeout", "1")
+        event = ["advance", "flow", "--event", start["dispatchId"]]
+        self.scenario("pending")
+        import time
+        time.sleep(1.1)
+        self.assertEqual(self.invoke(*event)["state"], "paused")
+        self.scenario("flow")
+        self.assertEqual(self.invoke(*event)["state"], "paused")
+        for mode in ("missing", "tampered"):
+            self.scenario(mode)
+            self.invoke(*event, "--accept-late", code=2)
+        self.assertEqual(len(self.sent()), 1)
+        self.scenario("flow")
+        self.invoke(*event, "--accept-late")
+        self.assertIn("report-codex", self.sent()[1]["body"])
+        self.scenario("duplicate")
+        self.invoke("advance", "flow", "--event", "dispatch_antigravity", "--accept-late", code=2)
+        self.assertEqual(len(self.sent()), 2)
+
+    def test_flow_duplicate_event_race(self):
+        row = self.launch_flow()
+        cmd = [*CLI, "advance", "flow", "--event", row["dispatchId"]]
+        jobs = [subprocess.Popen(cmd, cwd=self.base, env=self.env, stdout=subprocess.PIPE,
+                                 stderr=subprocess.PIPE) for _ in range(2)]
+        outputs = [json.loads(j.communicate(timeout=40)[0]) for j in jobs]
+        self.assertEqual(sum(v.get("state") == "ready" for v in outputs), 1)
+        self.assertEqual(len(self.sent()), 2)
+
+    def test_same_leaf_different_request_keys(self):
+        self.invoke("follow", "d1", "调整", "--launch", "--key", "action1")
+        self.invoke("follow", "d1", "调整", "--launch", "--key", "action2", code=2)
+        self.assertEqual(len(self.sent()), 1)
+
+    def test_kimi_chat_is_explicit_and_provisional(self):
+        cases = [("请用 deepseek-v4-pro max 复核周报", [], "deepseek-v4-pro", "max"),
+                 ("整理会议纪要", ["--deepseek"], "deepseek-flash", "low"),
+                 ("请用 DeepSeek high 核对", [], "deepseek-v4-pro", "high")]
+        for task, opts, model, effort in cases:
+            r = self.invoke("worker", task, *opts)
+            self.assertEqual(r.get("transport"), "kimi_chat")
+            self.assertFalse(r["verified"])
+            self.assertEqual([r["steps"][0][k] for k in ("model","effort")], [model, effort])
+            self.invoke("worker", task, *opts, "--launch", "--key", "x", code=2)
+        for opt in (["--item", "1"], ["--budget", "included"], ["--parallel", "research,verify"]):
+            self.invoke("worker", "整理会议纪要", "--deepseek", *opt, code=2)
+        self.assertFalse(self.sent())
+
+    def test_chat_failed_response_never_counts_as_success(self):
+        self.scenario("failed_turn")
+        import hashlib
+        folder = self.base / "state/orca-keyflow"
+        folder.mkdir(parents=True)
+        (folder / (hashlib.sha256(b"offline").hexdigest()+".json")).write_text(json.dumps(
+            {"transport": "kimi_chat", "state": "accepted", "requestId": "req", "sessionId": "session",
+             "requested": {"model": "deepseek-flash"}}), encoding="utf-8")
+        self.assertEqual(self.invoke("chat-result", "offline", code=2)["state"], "failed")
+        self.assertIsNone(self.invoke("cost", "offline")["total"])
+        self.assertFalse(self.sent())
+
+    def test_kimi_does_not_redirect_other_pins(self):
+        self.invoke("worker", "请用 Gemini 4 Neon xhigh 复核", "--deepseek", code=2)
+        self.invoke("worker", "请用DeepSeek xhigh 复核", code=2)
+        self.assertFalse(self.sent())
+
+    def test_verified_turn_accounting(self):
+        session = "session_" + "a" * 36
+        wire = self.base / ".kimi-code" / "sessions" / "wd_empty" / session / "agents" / "main" / "wire.jsonl"
+        wire.parent.mkdir(parents=True)
+        usage = {"inputOther": 12, "inputCacheRead": 2, "inputCacheCreation": 0, "output": 5}
+        event = {"type": "usage.record", "usageScope": "turn", "model": "sample", "usage": usage}
+        probe = ("import sys,json;sys.path.insert(0,sys.argv[1]);from accounting import kimi_usage;"
+                 "print(json.dumps(kimi_usage(sys.argv[2],sys.argv[3])))")
+        def read(model):
+            return self.invoke(str(ROOT / "scripts"), session, model, command=[sys.executable, "-B", "-c", probe])
+        wire.write_text(json.dumps({"type": "step.end", "usage": usage})+"\n"+json.dumps(event)+"\n")
+        self.assertEqual(read("sample")["total"], 19)
+        verify = ("import sys,json;sys.path.insert(0,sys.argv[1]);from deepseek import verified_answer;"
+                  "from types import SimpleNamespace;from orca_native import Blocked;"
+                  "args=SimpleNamespace(usage=True,output=False);"
+                  "receipt={'requestId':'example','requested':{'model':'sample','effort':'low'}};"
+                  "reply={'providerSession':sys.argv[2],'model':None,'effort':'low'};"
+                  "\ntry: print(json.dumps(verified_answer(args,receipt,reply)))"
+                  "\nexcept Blocked: print(json.dumps({'blocked':True}))")
+        command = [sys.executable, "-B", "-c", verify]
+        self.assertEqual(self.invoke(str(ROOT / "scripts"), session, command=command)["model_evidence"],
+                         "single_turn_usage")
+        self.assertEqual(read("wrong")["state"], "unknown")
+        with wire.open("a") as f:
+            f.write(json.dumps(event)+"\n")
+        self.assertEqual(read("sample")["state"], "unknown")
+        self.assertTrue(self.invoke(str(ROOT / "scripts"), session, command=command)["blocked"])
+
+    def test_usage_unknown_is_not_zero(self):
+        self.invoke("worker", "整理会议纪要", "--launch", "--key", "ordinary")
+        report = self.invoke("cost", "ordinary", "ordinary")
+        self.assertEqual(report["unique"], 1)
+        self.assertIsNone(report["total"])
+        self.assertEqual(report["unknown"], 1)
+        (self.base / "bills.json").write_text(json.dumps(
+            {"currency": "USD", "charges": {"request_42": "0.017"}}), encoding="utf-8")
+        self.assertEqual(self.invoke("cost", "ordinary", "--prices", "bills.json")["total"], "0.017")
+
 
 if __name__ == "__main__":
     unittest.main()

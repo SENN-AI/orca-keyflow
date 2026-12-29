@@ -7,6 +7,7 @@ import time
 from catalogue import LEVELS, named_target, valid_id
 from orca_native import Blocked
 from routing import ROLES
+from intent import intent
 
 BUDGETS = ("balanced", "economy", "quality", "included")
 COSTS = ("included", "low", "standard", "unknown", "premium")
@@ -86,6 +87,8 @@ def assess(text, role, args, budget):
         level, reason = min(level, 1), "单点任务"
     if re.search(DEEP, text, re.I):
         level, reason = 3, "复杂分析或跨模块问题"
+    if intent(text) == "decision" and level < 2:
+        level, reason = 2, "需要比较证据和不同意见"
     if args.complexity:
         level = {"simple": 0, "normal": 1, "complex": 3, "architecture": 4}[args.complexity]
         reason = "主控指定复杂度"
@@ -186,6 +189,8 @@ def select_one(step, catalog, hard, policy, args, text, budget, author, author_f
         if listing["state"] == "unavailable":
             continue
         opaque = listing["state"] == "default_only"
+        if args.command == "flow" and opaque:
+            continue
         if opaque and (hard.get("model") or hard.get("effort") or level >= 2
                        or role not in {"write", "verify", "research"} or getattr(args, "write_scope", None)):
             continue
@@ -197,6 +202,8 @@ def select_one(step, catalog, hard, policy, args, text, budget, author, author_f
             if profile is None:
                 continue
             effort, distance = choose_effort(model, level, hard.get("effort"))
+            if args.command == "flow" and not effort:
+                continue
             if distance is None:
                 continue
             if not hard.get("effort") and (critical or level >= 3) and effort not in LEVELS[2:]:

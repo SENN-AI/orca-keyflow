@@ -10,10 +10,12 @@ import sys
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import deepseek
 from dispatch import discover, launch, prior, reserve, validate_models
 from catalogue import discover_models, from_file
-from orca_native import Blocked, call, follow, worker_info
+from orca_native import Blocked, call, worker_info
 from review_check import evaluate, identifier
+from workflow import begin, advance, once_after
 from routing import MODES, ROLES, boundary, load_config, plan, validate_spec
 from selection import BUDGETS, follow_constraints, read_policy, resolve
 
@@ -29,7 +31,21 @@ def parser():
     doctor.add_argument("--catalog", action="store_true", help="列出目录中的型号、档位及默认启动限制")
     commands.add_parser("receipt", help="查看本机请求标识").add_argument("key")
     commands.add_parser("status", help="只读查看原派发").add_argument("dispatch")
+    costs = commands.add_parser("cost", help="按请求去重，核对用量、估算和已提供的账单")
+    costs.add_argument("keys", nargs="+")
+    costs.add_argument("--prices", type=Path, help="个人费率和账单 JSON")
+    result = commands.add_parser("chat-result", help="核对 DeepSeek 回合，不重发")
+    result.add_argument("key")
+    result.add_argument("--output", action="store_true")
+    result.add_argument("--usage", action="store_true", help="只读本次 Kimi 会话的用量")
+    resume = commands.add_parser("advance", help="只读查接力；收到 worker_done 后带 --event 推进一步", allow_abbrev=False)
+    resume.add_argument("key")
+    resume.add_argument("--event", help="刚完成的派发 ID。提供此参数才允许推进。")
+    resume.add_argument("--accept-late", action="store_true", help="重新核准正式完成但已超时的下一步")
+    resume.add_argument("--output", action="store_true", help="仅在完成时展示原始成果")
+    resume.add_argument("--config", type=Path)
     for name, help_text in (("plan", "只读规划"), ("worker", "预览或启动执行者"),
+                            ("flow", "预览或启动有上限的只读接力"),
                             ("follow", "预览或续接已完成的执行者")):
         sub = commands.add_parser(name, help=help_text, allow_abbrev=False)
         if name == "follow":
@@ -46,8 +62,12 @@ def parser():
         sub.add_argument("--resources", type=Path, help="限时本地剩余额度与冷却快照")
         if name == "follow":
             continue
+        if name == "flow":
+            sub.add_argument("--timeout", type=int, default=3600, help="每步有效秒数，过期暂停推进")
+            sub.add_argument("--max-steps", type=int, choices=(2, 3), default=3)
         sub.add_argument("--mode", choices=["auto", *MODES], default="auto")
         sub.add_argument("--worktree", default="current")
+        sub.add_argument("--deepseek", action="store_true", help="允许 Kimi 原生聊天候选，实际派发前核对空白会话")
         sub.add_argument("--agent")
         sub.add_argument("--model")
         sub.add_argument("--effort")
@@ -101,6 +121,10 @@ def decide(args, text, agents, config):
         validate_spec(pins)
     common = dict(mode=args.mode, config=config, override=pins, author=args.author)
     result = plan(text, agents, role=args.role, **common)
+    if (args.command == "flow" and result["route"] == "single" and not args.role
+            and result["steps"][0]["role"] == "discuss" and not pins):
+        result["steps"].insert(0, plan(text, agents, role="research", **common)["steps"][0])
+        result["route"] = "staged"
     if args.parallel and not boundary(text):
         roles = args.parallel.split(",")
         if not 2 <= len(roles) <= 3 or len(set(roles)) != len(roles) or not set(roles) <= set(ROLES):
@@ -159,7 +183,7 @@ def decide_and_run(args):
         if not args.launch:
             return {"preview": True, "item": args.item, "prior": worker_info(args.dispatch)}
         body = "继续原任务。保留原边界，不递归派单，不外发、不发布、不删除原件。\n" + text
-        return reserve(args.key, lambda: follow(args.dispatch, body, args.item))
+        return reserve(args.key, lambda: once_after(args.dispatch, body, args.item))
     preview = args.command == "plan"
     simulation = preview and (args.agents is not None or args.catalog_file is not None)
     catalog = None
@@ -176,15 +200,28 @@ def decide_and_run(args):
     else:
         info, workspace = discover(selector)
         agents = info["agents"]
+    chat = bool(deepseek.requested(args, text))
     route = decide(args, text, agents, config if simulation and not catalog else {})
+    if route["route"] in ("direct", "boundary"):
+        chat = False
+    if chat and simulation:
+        raise Blocked("DeepSeek 聊天须使用实际 Orca 环境预览。")
     route.update(preview=True, offline=simulation, item=args.item, worktree=args.worktree)
     if route["route"] not in {"direct", "boundary"} and (not simulation or catalog):
         if not simulation:
-            if args.model:
+            if args.model and not chat:
                 validate_models([{"agent": args.agent, "model": args.model,
                                   **({"effort": args.effort} if args.effort else {})}], selector)
             catalog = discover_models(agents, selector)
+        if chat:
+            if route["route"] != "single":
+                raise Blocked("DeepSeek 聊天需要单一角色，请明确 --role。")
+            deepseek.enable(args, text, catalog)
+            route.update(transport="kimi_chat", verified=False,
+                         note="暂定候选。启动时先在新空白聊天核对型号与档位；没有受监管 Worker 身份。")
         resolve(route, text, args, config, catalog)
+    if args.command == "flow" and (args.resources or args.review_history):
+        raise Blocked("接力使用默认位置的实时额度快照。自定义额度或审次历史请单步核查。")
     if args.material:
         material = args.material.read_text(encoding="utf-8-sig")
         if not material.strip() or "\x00" in material:
@@ -194,6 +231,8 @@ def decide_and_run(args):
     if preview:
         return route
     check_history(args, route)
+    if args.command == "flow":
+        return begin(args, route, text, workspace, config)
     if route["route"] in {"direct", "boundary", "staged"}:
         route["note"] = {"direct": "主会话处理，未派单。", "boundary": "仅给风险提示，先划清可执行范围。",
                          "staged": "有前后依赖，先选定一个环节，用 --role 单独派发。"}[route["route"]]
@@ -202,6 +241,8 @@ def decide_and_run(args):
         return route
     decision = [{k: step.get(k) for k in ("role", "agent", "model", "effort", "cost")}
                 for step in route["steps"]]
+    if chat:
+        decision.append({"transport": "kimi_chat", "text": text})
     signature = hashlib.sha256(json.dumps(decision, sort_keys=True).encode()).hexdigest()[:20]
     if args.expect_selection and args.expect_selection != signature:
         raise Blocked("模型、档位或费用类别与预览不一致，未派发。")
@@ -213,6 +254,10 @@ def decide_and_run(args):
         return route
     if args.worktree != "new-top-level" and workspace.get("id") != call_workspace(selector):
         raise Blocked("目标工作区已变化，请重新核实。")
+    if chat:
+        if not args.expect_selection:
+            raise Blocked("Kimi 聊天需核准预览的 --expect-selection，未启动。")
+        return deepseek.start(args, route["steps"][0], text)
     return launch(route["steps"], args, text)
 
 
@@ -248,8 +293,31 @@ def execute(args):
         if args.catalog:
             validate_models(specs, args.worktree)
             info["catalog"] = discover_models(info["agents"], args.worktree)
+        if args.catalog and info["catalog"].get("kimi", {}).get("state") == "default_only":
+            info["chat_candidates"] = {"kimi": {"models": list(deepseek.MODELS),
+                                       "verified": False, "via": "worker --deepseek"}}
         return {**info, "pinned_models_checked": bool(args.catalog and any("model" in s for s in specs)),
                 "note": "仅核实目录，不证明账号、额度或实际启动。"}
+    if args.command == "cost":
+        from accounting import cost_report
+        from workflow import chain
+        rows = []
+        for key in dict.fromkeys(args.keys):
+            receipt = prior(key)
+            if receipt.get("transport") == "kimi_chat":
+                value = deepseek.result(argparse.Namespace(key=key, output=False, usage=True))
+                if value.get("state") not in {"completed", "failed"}:
+                    raise Blocked("聊天尚未确认完成，费用未知。")
+                rows.append(value)
+                continue
+            parts = chain(key)[1] if "workflow" in receipt else receipt.get("workers", [receipt])
+            rows.extend({"requestId": p.get("requestId"), "model": p.get("effective", {}).get("model"),
+                         "dispatchId": p.get("dispatchId")} for p in parts)
+        return cost_report(rows, args.prices)
+    if args.command == "chat-result":
+        return deepseek.result(args)
+    if args.command == "advance":
+        return advance(args)
     if args.command == "receipt":
         return prior(args.key)
     if args.command == "status":

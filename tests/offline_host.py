@@ -26,6 +26,8 @@ if verb == "status":
         "reachable": True, "state": "ready", "appVersion": "fixture"}})
 if verb == "worktree":
     done({"worktree": {"id": "folder:demo", "hostId": "local"}})
+if verb == "agent" and args[0] == "wait" and mode == "failed_turn":
+    done({"status": "done", "turn": "own", "requestId": "req", "orcaSessionId": "session", "outcome": "failure"})
 if verb == "agent" and args[0] == "installed":
     done({"agents": [{"id": "codex", "default": True}, {"id": "kimi"}, {"id": "antigravity"}]})
 if verb == "agent" and args[0] == "models":
@@ -42,7 +44,29 @@ if verb != "orchestration":
     sys.exit(40)
 if args[0] == "run-current":
     done({"runId": None if mode == "cold" else "run_demo"})
+if args[0] == "task-list":
+    tasks = []
+    for path in sorted(Path(".").glob("received-*.json")):
+        sent = json.loads(path.read_text())
+        argv = sent["argv"]
+        name = argv[argv.index("--agent") + 1] if "--agent" in argv else "original"
+        record = {"provenance": "worker_report", "outcome": "succeeded", "messageId": "message_" + name,
+                  "body": "report-" + name}
+        if mode == "missing":
+            record.pop("body")
+        if mode == "duplicate":
+            record["messageId"] = "same"
+        tasks.append({"id": "task_" + name, "run_id": "run_demo", "status": "completed",
+                      "spec": sent["body"] + ("changed" if mode == "tampered" else ""),
+                      "result": json.dumps(record)})
+    done({"runId": "run_demo", "tasks": tasks})
 if args[0] == "worker-show":
+    if mode.startswith("flow") or mode in ("missing", "duplicate", "tampered", "pending"):
+        dispatch = option("--dispatch")
+        done({"dispatchId": dispatch, "runId": "run_demo", "taskId": dispatch.replace("dispatch_", "task_"),
+              "stage": "input_accepted" if mode == "pending" else "settled",
+              "state": "ready" if mode == "pending" else "succeeded",
+              "settings": {"configured": {"model": "demo"}}})
     if "--full" in args:
         done({"worker": {"startOptions": {"launch": {"effective": {
             "agent": "codex", "model": "demo", "effort": "high"}}}}})
@@ -78,5 +102,6 @@ if mode == "mismatch":
 done({"state": "ready", "dispatchId": "dispatch_" + agent, "taskId": "task_" + agent,
       "followUpOf": option("--to").split(":", 1)[1] if args[0] == "send" else None,
       "mutation": {"requestId": "request_42"}, "runId": "run_demo", "stage": "input_accepted",
-      "launch": {"effective": {"agent": agent, "model": option("--model", "other" if mode == "switch" else "demo"),
-                               "effort": option("--effort")}}})
+      "launch": {"effective": {"agent": "codex" if agent == "original" and mode.startswith("flow") else agent,
+                               "model": option("--model", "other" if mode == "switch" else "demo"),
+                               "effort": option("--effort", "high" if mode.startswith("flow") else None)}}})

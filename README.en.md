@@ -60,13 +60,21 @@ We used fictional inputs in real Orca sessions. The coordinating Bot ran each st
 - **Weekly update.** The first model drafted the update at `medium` effort and assigned the remaining scripts to Sam without evidence. A second model, configured for `high` effort, caught that assumption and asked if the new script was part of the original eight. The coordinator clarified the count and sent feedback to the original session. The final draft kept the total at six and marked the owner and deadline as unspecified. The exercise above includes that clarification.
 - **Stale search results.** At `xhigh` effort, the model suggested numbering searches. We ran a small program that searched for apple, banana and apple again, then returned results in reverse order. The original code showed stale results after two of three responses. Matching the search term still failed once. Accepting only the newest request ID passed all three checks.
 
-The coordinator had to prompt the writer for a completion report after the first draft appeared. A clarification to the reviewer triggered a duplicate response, which we counted as one review. We didn't compare costs or turnaround times.
+In an earlier version the coordinator had to prompt the writer for a completion report after the first draft appeared. A clarification to the reviewer triggered a duplicate response, which we counted as one review. We didn't compare costs or turnaround times.
 
 </details>
 
+### What changed after a second opinion?
+
+A book club needed 12 ticket sales to break even. Fifteen people were interested and six were willing to put down a deposit. One model suggested booking once 12 people paid deposits. The other pointed out that willingness, deposits and ticket sales are different. The final recommendation was to collect interest for free and wait for 12 actual sales before booking.
+
+We ran this three-step exercise in Orca with fictional numbers. Replaying the same completion event did not launch another task. The coordinating Bot must handle each completion event. Missing reports pause the chain.
+
+[Read the guide to staged work, DeepSeek chat and costs (Chinese)](references/flow.md)
+
 ## Install
 
-[Download the ZIP](https://github.com/SENN-AI/orca-keyflow/archive/refs/heads/main.zip), extract it and open the project directory. Python 3.11 or newer is recommended. The scripts only use the standard library. On Windows, replace `python3` with `py -3`.
+[Download the ZIP](https://github.com/SENN-AI/orca-keyflow/archive/refs/heads/main.zip), extract it and open the project directory. Python 3.11 or newer is recommended. Core commands use the standard library. The optional DeepSeek chat adapter requires Node.js and a compatible Orca desktop build. On Windows, replace `python3` with `py -3`.
 
 ```sh
 python3 scripts/keyflow.py demo

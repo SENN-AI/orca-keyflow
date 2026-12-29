@@ -44,7 +44,7 @@ def executable():
     return "orca.exe" if os.name == "nt" else "orca"
 
 
-def call(*args, body=None, full=False, allow_list=False):
+def call(*args, body=None, full=False, allow_list=False, accepted_timeout=False):
     """Use argv for flags and stdin for the task. Do not inherit a paired server."""
     command = [executable(), *args, "--environment", "local", "--json"]
     if full:
@@ -61,6 +61,9 @@ def call(*args, body=None, full=False, allow_list=False):
         raise Blocked("Orca 调用失败或回执无法读取。先查原任务，勿自动重发。") from exc
     if not isinstance(data, dict):
         raise Blocked("Orca 返回格式异常，请核对当前版本。")
+    if (accepted_timeout and result.returncode == 2 and isinstance(data.get("result"), dict)
+            and data["result"].get("status") == "timed_out"):
+        return data["result"]
     if result.returncode or data.get("ok") is not True:
         error = data.get("error") or {}
         code = error.get("code", "cli_error") if isinstance(error, dict) else "cli_error"
@@ -105,7 +108,7 @@ def summarize(result):
     return row
 
 
-def follow(dispatch, body, item=None):
+def follow(dispatch, body, item=None, reserve_once=None):
     """Continue a known, settled worker only. Active and ambiguous cases stay manual."""
     live_session()
     prior = worker_info(dispatch)
@@ -118,7 +121,10 @@ def follow(dispatch, body, item=None):
             "--subject", "Keyflow · 续接原任务", "--body-file", "-"]
     if item is not None:
         args += ["--item", str(item)]
-    row = summarize(call(*args, body=body, full=True))
+    def send():
+        return summarize(call(*args, body=body, full=True))
+
+    row = reserve_once(send) if reserve_once else send()
     configured = (prior.get("settings") or {}).get("configured") or {}
     if (row["runId"] != current or row.get("followUpOf") != dispatch
             or any(configured.get(k) and row["effective"].get(k) != configured[k]
