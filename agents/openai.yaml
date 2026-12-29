@@ -1,4 +1,4 @@
 interface:
   display_name: "Orca Keyflow"
-  short_description: "自动发现可用模型，按难度与预算选择思考强度，协调 Bot 和项目协作"
-  default_prompt: "请用 $orca-keyflow 预览分工，告诉我会选择什么模型和思考强度、依据和费用未知项，先别启动执行者。"
+  short_description: "日常任务直接办，需要独立复核或多模型讨论时再协调分工"
+  default_prompt: "请用 $orca-keyflow 处理这项任务，能在当前对话完成就直接做，必要时再按授权分工。"

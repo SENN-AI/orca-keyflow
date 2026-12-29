@@ -4,7 +4,8 @@ from pathlib import Path
 import re
 
 from orca_native import Blocked
-from intent import intent, unquote
+from catalogue import model_hint
+from intent import intent, needs_preview, unquote
 
 # Preferences choose an installed agent. Only the user can pin a model/effort.
 ROLES = {
@@ -75,8 +76,8 @@ def choose(role, agents, mapping, author=None):
     return {"agent": ranked[0]}
 
 
-def boundary(text):
-    if re.search(STATUS, text, re.I) or intent(text) == 'local':
+def boundary(text, signal):
+    if re.search(STATUS, text, re.I) or signal == 'local':
         return "direct"
     content = re.sub(r"(?:不要|不许|禁止|不得|不|别|无需)(?:直接|自动|擅自)?(?:外发|发送|发布|上线|部署|推送|合并|付款|删除)", "", text)
     if re.search(SENSITIVE, content, re.I):
@@ -84,32 +85,43 @@ def boundary(text):
     return None
 
 
-def plan(text, agents, *, mode="auto", role=None, config=None, override=None, author=None):
+def plan(text, agents=None, *, mode="auto", role=None, config=None, override=None, author=None,
+         explicit=False):
     if not text.strip() or "\x00" in text:
         raise Blocked("请提供具体任务。")
-    if not agents:
+    if agents is not None and not agents:
         raise Blocked("没有可用执行器，保留在主会话处理。")
     if mode == "auto":
         mode = "project" if re.search(PROJECT, text, re.I) or role == "code" else "bot"
     config = config or {}
     signal = intent(text)
-    matches = [key for key, pattern in SIGNALS if re.search(pattern, unquote(text), re.I)]
-    if "review" in matches and "write" in matches and re.search(
-            r"(?:复核|核对|检查|审查|评审).{0,7}(?:周报|文案|纪要|草稿|摘要)", unquote(text)
-    ) and not re.search(r"整理|起草|写一|先写|编写|再|然后", unquote(text)):
+    clean = unquote(text)
+    guarded = boundary(text, signal)
+    if guarded or signal == "continuation":
+        result = {"mode": mode, "route": guarded or "direct", "steps": []}
+        if not guarded:
+            result.update(intent=signal, note="先查原稿和已有结果。确需续派时核实原派发和后继，勿另起任务。")
+        return result
+    requested = explicit or role or override or author or model_hint(clean)
+    if not requested and not needs_preview(clean, signal):
+        return {"mode": mode, "route": "direct", "steps": []}
+    matches = [key for key, pattern in SIGNALS if re.search(pattern, clean, re.I)]
+    if signal == "second_pass" and "review" not in matches:
+        matches.append("review")
+    # A reviewer can use an existing draft. Request a writer only when
+    # drafting is itself part of the assignment.
+    if ("review" in matches and "write" in matches
+            and (signal == "second_pass" or re.search(
+                r"(?:复核|核对|检查|审查|评审|挑错|刚才|现有|这份).{0,10}(?:周报|文案|纪要|草稿|摘要)", clean))
+            and not re.search(r"整理|起草|写一|先写|编写|撰写|写完|写周报", clean)):
         matches.remove("write")
-    if signal == 'second_pass' and 'review' not in matches:
-        matches.append('review')
+    if not matches and re.search(r"分头查|分开查", clean):
+        matches.append("research")
+    if "discuss" in matches and signal != "debate" and not requested:
+        matches.remove("discuss")
     if signal == 'debate' and 'discuss' not in matches:
         matches.append('discuss')
-    guarded = boundary(text)
-    if guarded == "direct":
-        tier, roles = "direct", []
-    elif guarded == "boundary":
-        tier, roles = "boundary", ["plan"]
-    elif signal == 'continuation':
-        tier, roles = 'direct', []
-    elif role:
+    if role:
         tier, roles = "single", [role]
     elif signal == 'decision' and 'review' not in matches:
         tier, roles = 'staged', ['research', 'discuss']
@@ -123,22 +135,23 @@ def plan(text, agents, *, mode="auto", role=None, config=None, override=None, au
         tier = "staged" if len(roles) > 1 else "single"
     steps = []
     for index, key in enumerate(roles):
-        mapped = config.get(mode, {}).get(key) or config.get("roles", {}).get(key)
-        spec = choose(key, agents, override or mapped, author)
-        item = {"role": key, "label": ROLES[key][0], **spec}
-        if key == "review":
-            item["review"] = ("fresh_session" if not author or author == spec["agent"]
-                              else "different_agent")
+        item = {"role": key, "label": ROLES[key][0]}
+        # Only the --agents simulation needs assignment here. Live model
+        # selection binds the steps after we know there is work to delegate.
+        if agents is not None:
+            mapped = config.get(mode, {}).get(key) or config.get("roles", {}).get(key)
+            item.update(choose(key, agents, override or mapped, author))
+            if key == "review":
+                item["review"] = ("fresh_session" if not author or author == item["agent"]
+                                  else "different_agent")
+            if key in {"code", "write", "design"} or (index == 0 and not author):
+                author = item["agent"]
         if key == "discuss":
-            item["next"] = "主控提出反例，用 follow 续接本次执行者，再根据证据定案。"
+            item["next"] = "明确要讨论或存在关键分歧时，用 follow 交回反例，再按证据定案。"
         steps.append(item)
-        if key in {"code", "write", "design"} or (index == 0 and not author):
-            author = spec["agent"]
     result = {"mode": mode, "route": tier, "steps": steps}
     if signal == 'decision' and tier == 'staged':
         result.update(intent=signal, note="建议先独立分析再交叉质疑。预览不代表已授权派单。")
-    elif signal == 'continuation' and tier == 'direct':
-        result.update(intent=signal, note="先查原稿、原派发及后继，确认版本后用 follow，勿另起任务。")
     return result
 
 

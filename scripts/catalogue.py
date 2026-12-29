@@ -82,6 +82,17 @@ FAMILIES = ("gemini", "claude", "deepseek", "gpt", "kimi", "codex", "antigravity
             "qwen", "llama", "mistral", "opencode", "grok", "glm")
 
 
+def model_hint(clean):
+    """Avoid looking up ordinary tools and formats such as '用 Excel 整理'."""
+    for match in DIRECTIVE.finditer(clean):
+        raw = match.group(1)
+        if (canonical(raw).startswith(FAMILIES) or "指定" in match.group() or "模型" in match.group()
+                or re.search(r"[a-z0-9][-.:/@_][a-z0-9]", raw, re.I)
+                or any(EFFORT.fullmatch(word) for word in raw.split())):
+            return True
+    return bool(re.search(r"思考强度|推理强度|档位|reasoning effort", clean, re.I))
+
+
 def named_target(text, catalog):
     text = re.sub(r'“[^”]*”|「[^」]*」|"[^"]*"|‘[^’]*’|\x60[^\x60]*\x60', "", text)
     pins = set()

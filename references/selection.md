@@ -8,7 +8,7 @@
 
 ## 离线对照
 
-同一个“修复”请求，换了任务范围，推荐的模型也会变化。下表使用[虚构目录](../examples/catalog.json)，第三行还套用了[示例策略](../examples/policy.json)。
+下面演示明确要求分工后，任务范围如何影响模型选择。下表使用[虚构目录](../examples/catalog.json)，第三行还套用了[示例策略](../examples/policy.json)。
 
 | 任务 | 模型 | 档位 | 选择依据 |
 | --- | --- | --- | --- |
@@ -19,7 +19,7 @@
 在解压目录内运行，三条命令都不会联系 Orca。
 
 ```sh
-python3 scripts/keyflow.py plan "修复一个按钮的颜色" --catalog-file examples/catalog.json
+python3 scripts/keyflow.py plan "修复一个按钮的颜色" --role code --catalog-file examples/catalog.json
 python3 scripts/keyflow.py plan "修复多个模块的复杂并发故障" --catalog-file examples/catalog.json
 python3 scripts/keyflow.py plan "设计首页" --catalog-file examples/catalog.json --config examples/policy.json --budget included
 ```
@@ -38,7 +38,7 @@ python3 scripts/keyflow.py worker "请用 Gemini 4 Neon xhigh 独立思考一下
 python3 scripts/keyflow.py worker "将材料缩成三句话" --role write --material notes.txt
 ```
 
-以上均不派单。`notes.txt` 请换成你的材料文件。`plan` 和 `worker` 会自行读取目录，不要求先运行 `doctor`。需要离线复盘时，可将 `doctor --catalog` 的 JSON 保存为私有 UTF-8 文件，交给 `plan --catalog-file`。真实启动不接受离线快照。
+以上均不派单。`notes.txt` 请换成你的材料文件。普通任务的 `plan` 直接返回 `direct`，不会联系 Orca。指定 `--role` 可明确预览分工。需要选模时命令会自行读取目录，不用先运行 `doctor`。需要离线复盘时，可将 `doctor --catalog` 的 JSON 保存为私有 UTF-8 文件，交给 `plan --catalog-file`。真实启动不接受离线快照。
 
 | 目录状态 | 如何处理 |
 | --- | --- |

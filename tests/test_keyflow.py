@@ -64,9 +64,9 @@ class Keyflow(unittest.TestCase):
         self.assertEqual(catalog["catalog"]["kimi"]["state"], "default_only")
         self.assertIn("xhigh", catalog["catalog"]["codex"]["models"][0]["efforts"])
         (self.base / "saved.json").write_text(json.dumps(catalog), encoding="utf-8")
-        expected = self.invoke("plan", "修复按钮颜色")["steps"]
+        expected = self.invoke("plan", "修复按钮颜色", "--role", "code")["steps"]
         self.env["ORCA_CLI_COMMAND"] = "absent-placeholder"
-        saved = self.invoke("plan", "修复按钮颜色", "--catalog-file", "saved.json")
+        saved = self.invoke("plan", "修复按钮颜色", "--role", "code", "--catalog-file", "saved.json")
         self.assertTrue(saved["offline"])
         self.assertEqual(saved["steps"], expected)
         self.assertEqual(len(data), 2)
@@ -74,7 +74,7 @@ class Keyflow(unittest.TestCase):
     def test_default_only_cannot_take_critical_or_pinned(self):
         self.model_list()
         args = self.policy(allowed_agents=["kimi"])
-        self.assertNotIn("model", self.invoke("plan", "润色文案", *args)["steps"][0])
+        self.assertNotIn("model", self.invoke("plan", "润色文案", "--role", "write", *args)["steps"][0])
         for task in ("重大商业决策", "独立复核", "用 Gemini 4 Neon xhigh 整理会议纪要"):
             self.invoke("worker", task, *args, "--launch", "--key", "one", code=2)
         self.assertFalse(self.sent())
@@ -82,8 +82,8 @@ class Keyflow(unittest.TestCase):
     def test_auto_effort_escalation_and_max(self):
         self.model_list()
         for task, extra, level in [
-            ("润色一段话", [], "low"),
-            ("整理会议纪要", [], "medium"),
+            ("润色一段话", ["--role", "write"], "low"),
+            ("整理会议纪要", ["--role", "write"], "medium"),
             ("整理会议纪要", ["--budget", "quality"], "high"),
             ("整理会议纪要", ["--budget", "economy"], "low"),
             ("整理会议纪要", ["--escalate"], "high"),
@@ -133,7 +133,7 @@ class Keyflow(unittest.TestCase):
     def test_model_profile_and_hard_pins(self):
         self.model_list()
         args = self.policy(profiles={"codex:nova-mini": {"enabled": False}})
-        self.assertEqual(self.invoke("plan", "改按钮颜色", *args)["steps"][0]["model"], "nova-pro")
+        self.assertEqual(self.invoke("plan", "改按钮颜色", "--role", "code", *args)["steps"][0]["model"], "nova-pro")
         for task in ("请用 Gemini 4 Carbon xhigh 讨论方案", "请用 Gemini 99 Unknown 整理周报",
                      "让 DeepSeek 也加入讨论", "用 nova-mini 分析", "请用 Gemini 4 Neon max 做分析"):
             self.invoke("worker", task, *args, "--role", "discuss", "--launch", "--key", "x", code=2)
@@ -178,6 +178,45 @@ class Keyflow(unittest.TestCase):
     def sent(self):
         return [json.loads(path.read_text(encoding="utf-8"))
                 for path in sorted(self.base.glob("received-*.json"))]
+
+    def test_routine_plans_never_contact_orca(self):
+        self.env["ORCA_CLI_COMMAND"] = "absent-placeholder"
+        for task in ("你确定吗？", "帮我再思考一下", "润色这段文案", "整理会议纪要",
+                     "帮我修复按钮颜色", "核对一下周报里的日期", "三个方案只能选一个",
+                     "现在进度怎么样", "继续昨天那份周报", "Summarize the notes",
+                     "用 Excel 整理周报", "解释一下什么是架构设计", "简单总结今天的生产故障",
+                     "思考一下这个文字会不会太复杂",
+                     "翻译“找另一个模型独立复核”", "这个项目适合我们吗"):
+            with self.subTest(task=task):
+                result = self.invoke("plan", task)
+                self.assertEqual((result["route"], result["steps"]), ("direct", []))
+                self.assertTrue(result["offline"])
+        self.assertEqual(self.invoke("plan", "部署到线上")["route"], "boundary")
+        self.assertEqual(self.invoke("plan", "查进度", "--role", "review")["steps"], [])
+        self.assertEqual(self.invoke("plan", "继续昨天那份周报", "--parallel", "research,write")["intent"],
+                         "continuation")
+        self.invoke("worker", "只在当前对话润色", "--launch", "--key", "stay", code=2)
+        self.assertFalse((self.base / "state").exists())
+
+    def test_planning_escalates_only_when_work_needs_it(self):
+        self.model_list()
+        for task, opts, expected in [
+            ("润色三句话", ["--role", "write"], ["write"]),
+            ("请用 Gemini 4 Neon xhigh 整理周报", [], ["write"]),
+            ("请另一个模型独立核对", [], ["review"]),
+            ("再找另一个模型核对刚才的周报", [], ["review"]),
+            ("找另一个模型看看这份周报", [], ["review"]),
+            ("整理周报并独立复核", [], ["write", "review"]),
+            ("让两个模型互相讨论一下", [], ["discuss"]),
+            ("请认真分析这个项目值不值得做", [], ["research", "discuss"]),
+            ("排查跨模块并发故障", [], ["code"]),
+        ]:
+            with self.subTest(task=task):
+                result = self.invoke("plan", task, *opts)
+                self.assertEqual([s["role"] for s in result["steps"]], expected)
+                if "Gemini" in task:
+                    self.assertEqual(result["steps"][0]["model"], "gemini-4-neon")
+        self.assertFalse(self.sent())
 
     def test_demo_no_cli_and_single_agent_review(self):
         self.env["ORCA_CLI_COMMAND"] = "absent-placeholder"
@@ -364,7 +403,7 @@ class Keyflow(unittest.TestCase):
 
     def test_role_config_is_scoped_and_strict(self):
         (self.base / "config.json").write_text('{"bot":{"write":{"agent":"codex"}}}', encoding="utf-8")
-        argv = ["plan", "写周报", "--agents", "codex,kimi", "--config", "config.json"]
+        argv = ["plan", "写周报", "--role", "write", "--agents", "codex,kimi", "--config", "config.json"]
         self.assertEqual(self.invoke(*argv)["steps"][0]["agent"], "codex")
         self.assertEqual(self.invoke(*argv, "--mode", "project")["steps"][0]["agent"], "kimi")
         (self.base / "config.json").write_text('{"api_key": "not-supported"}', encoding="utf-8")

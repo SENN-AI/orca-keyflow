@@ -13,6 +13,7 @@ if __name__ == "__main__":
 import deepseek
 from dispatch import discover, launch, prior, reserve, validate_models
 from catalogue import discover_models, from_file
+from intent import intent
 from orca_native import Blocked, call, worker_info
 from review_check import evaluate, identifier
 from workflow import begin, advance, once_after
@@ -119,13 +120,17 @@ def decide(args, text, agents, config):
     pins = {k: getattr(args, k) for k in ("agent", "model", "effort") if getattr(args, k) is not None}
     if pins:
         validate_spec(pins)
-    common = dict(mode=args.mode, config=config, override=pins, author=args.author)
+    # worker and flow are explicit coordination requests. A bare plan is
+    # allowed to finish entirely locally, before any Orca discovery calls.
+    explicit = (args.command != "plan" or any((args.deepseek, args.parallel, args.author_model,
+                args.budget, args.importance, args.complexity, args.escalate, args.resources)))
+    common = dict(mode=args.mode, config=config, override=pins, author=args.author, explicit=explicit)
     result = plan(text, agents, role=args.role, **common)
     if (args.command == "flow" and result["route"] == "single" and not args.role
             and result["steps"][0]["role"] == "discuss" and not pins):
         result["steps"].insert(0, plan(text, agents, role="research", **common)["steps"][0])
         result["route"] = "staged"
-    if args.parallel and not boundary(text):
+    if args.parallel and not boundary(text, intent(text)) and result.get('intent') != 'continuation':
         roles = args.parallel.split(",")
         if not 2 <= len(roles) <= 3 or len(set(roles)) != len(roles) or not set(roles) <= set(ROLES):
             raise Blocked("并行仅允许 2 至 3 个不同的独立角色。")
@@ -174,7 +179,7 @@ def decide_and_run(args):
     config = load_config(args.config)
     policy = read_policy(config)
     if args.command == "follow":
-        if boundary(text):
+        if boundary(text, intent(text)):
             raise Blocked("查询或敏感动作不通过续派执行，请主控先核实。")
         detail = call("orchestration", "worker-show", "--dispatch", args.dispatch, full=True)
         options = (detail.get("worker") or {}).get("startOptions") or {}
@@ -186,29 +191,26 @@ def decide_and_run(args):
         return reserve(args.key, lambda: once_after(args.dispatch, body, args.item))
     preview = args.command == "plan"
     simulation = preview and (args.agents is not None or args.catalog_file is not None)
-    catalog = None
+    agents = None
     if not preview:
         workspace_rules(args)
     selector = "current" if args.worktree == "new-top-level" else args.worktree
-    if simulation and args.catalog_file:
-        catalog = from_file(args.catalog_file)
-        agents = list(catalog)
-    elif simulation:
+    if simulation and args.agents is not None:
         agents = args.agents.split(",")
         for agent in agents:
             validate_spec({"agent": agent})
-    else:
-        info, workspace = discover(selector)
-        agents = info["agents"]
-    chat = bool(deepseek.requested(args, text))
-    route = decide(args, text, agents, config if simulation and not catalog else {})
-    if route["route"] in ("direct", "boundary"):
-        chat = False
+    route = decide(args, text, agents, config)
+    local = route["route"] in ("direct", "boundary")
+    route.update(preview=True, offline=simulation or local, item=args.item, worktree=args.worktree)
+    chat = not local and bool(deepseek.requested(args, text))
     if chat and simulation:
         raise Blocked("DeepSeek 聊天须使用实际 Orca 环境预览。")
-    route.update(preview=True, offline=simulation, item=args.item, worktree=args.worktree)
-    if route["route"] not in {"direct", "boundary"} and (not simulation or catalog):
-        if not simulation:
+    if not local and agents is None:
+        if simulation:
+            catalog = from_file(args.catalog_file)
+        else:
+            info, workspace = discover(selector)
+            agents = info["agents"]
             if args.model and not chat:
                 validate_models([{"agent": args.agent, "model": args.model,
                                   **({"effort": args.effort} if args.effort else {})}], selector)
@@ -220,6 +222,8 @@ def decide_and_run(args):
             route.update(transport="kimi_chat", verified=False,
                          note="暂定候选。启动时先在新空白聊天核对型号与档位；没有受监管 Worker 身份。")
         resolve(route, text, args, config, catalog)
+    if args.command == "flow" and local:
+        raise Blocked("当前请求无需接力或需先核实权限，未启动。")
     if args.command == "flow" and (args.resources or args.review_history):
         raise Blocked("接力使用默认位置的实时额度快照。自定义额度或审次历史请单步核查。")
     if args.material:
@@ -275,14 +279,14 @@ def execute(args):
         cases_auto = []
         for text in ("修复一个按钮的颜色", "修复跨模块的复杂并发故障", "整理会议纪要并独立复核"):
             options = parser().parse_args(["plan", text])
-            route = resolve(plan(text, agents), text, options, {}, simulated, offline_demo=True)
+            route = resolve(plan(text, agents, explicit=True), text, options, {}, simulated, offline_demo=True)
             cases_auto.append({"task": text, **route})
         return {"demo": True, "note": "模拟名单和固定示例，不联系 Orca 或模型。",
                 "automatic": cases_auto,
                 "sample": {"input": "周一决定周五试播，周三完成脚本，设备借用还没确认。",
                            "draft": "脚本已完成，周五计划试播，设备借用待确认。",
                            "check": "试播尚属计划，不能写成已完成。"},
-                "examples": [{"task": t, **plan(t, agents)} for t in cases]}
+                "examples": [{"task": t, **plan(t, agents, explicit=True)} for t in cases]}
     if args.command == "doctor":
         config = load_config(args.config)
         read_policy(config)

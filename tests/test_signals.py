@@ -13,21 +13,28 @@ from routing import plan
 
 class Signals(unittest.TestCase):
     def test_twenty_decisions(self):
+        choices = [
+            "帮我看看这几个选题哪个最值得拍", "帮我从这几个选题里挑哪一个更好",
+            "三个方案只能选一个", "这些创意哪个更符合目标", "几个候选方向里推荐一个",
+        ]
         cases = [
             "帮我认真研究一下这个项目值不值得做，最后给我一个明确建议。",
-            "帮我看看这几个选题哪个最值得拍", "认真看看这个产品值不值得继续",
+            "认真看看这个产品值不值得继续",
             "请研究这个方案是否值得推广", "分析一下我们要不要进入这个市场",
             "请评估合作是否应该继续", "新店该不该开？分析一下风险",
             "研究一下这个项目值不值", "这个业务靠不靠谱，给我明确建议",
             "认真评估这个项目有没有必要继续", "仔细想想产品可不可行",
-            "认真分析一下这个创业方向能不能做", "帮我从这几个选题里挑哪一个更好",
-            "三个方案只能选一个", "这些创意哪个更符合目标", "几个候选方向里推荐一个",
+            "认真分析一下这个创业方向能不能做",
             "论证这个方案值不值得", "这个项目要不要立项？说说利弊",
             "Assess whether this project is worth pursuing.", "Should we enter this partnership? Give a recommendation.",
         ]
-        for text in cases:
-            with self.subTest(text):
-                p = plan(text, ["codex", "antigravity"])
+        for text in cases + choices:
+            with self.subTest(text=text):
+                default = plan(text, ["codex", "antigravity"])
+                expected = [] if text in choices else ["research", "discuss"]
+                self.assertEqual([s["role"] for s in default["steps"]], expected)
+                # Explicitly requested flow still supports the full set of decision prompts.
+                p = plan(text, ["codex", "antigravity"], explicit=True)
                 self.assertEqual([s["role"] for s in p["steps"]], ["research", "discuss"])
 
     def test_twenty_controls(self):

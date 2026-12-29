@@ -14,11 +14,13 @@
   <a href="#快速开始">快速开始</a> · <a href="references/bot.md">日常 Bot</a> · <a href="references/project.md">项目指南</a> · <a href="references/selection.md">选模规则</a>
 </p>
 
-**用 Orca Keyflow，一个 Bot 就能安排多个 AI 协作。** 它会查看你在 Orca 里能用哪些模型，再按任务难度和预算选模型、调思考强度。你不用先搞懂每个型号，也不用在几个聊天窗口之间来回复制答案。
+**小事直接做，需要时 Bot 再请另一个模型复核。** 装好后，支持自动识别技能的 Bot 能听懂日常说法，无需记住 Keyflow 的名字。你指定的主模型照常工作。
 
-> “把这周的记录整理成两行周报，再请另一个模型对照原文复核。”
-
-在你允许的范围内，Bot 可以请一个模型写初稿，再让另一个模型对照原文挑错。它把意见交回去修改，最后给你一份核对过的周报。
+| 你直接说 | Bot 怎么做 |
+| --- | --- |
+| “帮我整理两行周报。” | 当场整理，省去查模型和开新会话的时间。 |
+| “你确定吗？” | 回到原文核对数字和日期。 |
+| “让另一个模型复核刚才的周报。” | 在授权范围内，把原始记录和现有稿子交给一位复核者，不重新起草。 |
 
 ### 它能帮我省哪些事？
 
@@ -85,7 +87,7 @@ https://github.com/SENN-AI/orca-keyflow
 告诉我会选谁、为什么。只预览，不派单，不改默认模型。
 ```
 
-安装后，让 Bot 按 Keyflow 处理任务。预览只显示分工，真正执行时由 Bot 逐步安排，检查每一步的结果。
+安装时的预览方便你了解分工。日常直接说需求即可。只在确需协作时，Bot 才根据任务难度和预算选择执行者与思考强度。
 
 Bot 无法直接下载时，可以[下载 ZIP](https://github.com/SENN-AI/orca-keyflow/archive/refs/heads/main.zip)，解压后让它读取 [SKILL.md](SKILL.md)。要手动安装，见[本地安装](#本地安装)。
 
@@ -93,7 +95,7 @@ Bot 无法直接下载时，可以[下载 ZIP](https://github.com/SENN-AI/orca-k
 
 ![离线选模对照。修复按钮颜色选择 demo-mini 的 low 档，排查跨模块并发故障选择 demo-pro 的 xhigh 档。](assets/effort.svg)
 
-左边只改一个属性。右边要找出多个模块在什么顺序下才会出错。Keyflow 会结合任务类型、复杂度、影响范围和预算，从当前工作区的模型目录里选型。
+这是明确让 Bot 另找人修复时的选模对比。平时只改按钮颜色，主控直接改完并检查即可。
 
 图中是[离线示例](examples/catalog.json)里的虚构型号。实际结果取决于你安装的执行器和它们支持的档位。
 
@@ -105,10 +107,11 @@ Bot 无法直接下载时，可以[下载 ZIP](https://github.com/SENN-AI/orca-k
 | 排查跨模块并发故障 | `xhigh` |
 | 讨论全局架构取舍 | `max` |
 
-把引号里的任务换成表中任意一条，就能离线查看选模结果和原因。
+下面第一条查看默认处理方式，第二条用 `--role write` 明确预览委派给写作者时的选模结果。
 
 ```sh
-python3 scripts/keyflow.py plan "整理会议纪要" --catalog-file examples/catalog.json
+python3 scripts/keyflow.py plan "整理会议纪要"
+python3 scripts/keyflow.py plan "整理会议纪要" --role write --catalog-file examples/catalog.json
 ```
 
 [查看选模依据、预算与额度设置 →](references/selection.md)

@@ -13,11 +13,13 @@
   <a href="README.md">简体中文</a> · <a href="#try-it-in-chat">Try it</a> · <a href="#install">Install</a> · <a href="#model-selection">Models</a> · <a href="#run-a-task">Run</a>
 </p>
 
-**Orca Keyflow is a skill that lets one Orca Bot coordinate several AI models.** It checks which models are available and picks a model and reasoning level for each step based on the task and your budget. You can skip the extra chat windows and the copying back and forth.
+**Your Bot handles everyday work in the current chat.** When a second opinion would help, Orca Keyflow coordinates other models within your permissions and budget. On hosts with automatic skill discovery, just describe the task.
 
-> “Write a weekly summary in two lines. Ask another model to review it against the notes.”
-
-Give the Bot your notes once. It can have one model write the update, give a second model the same notes and draft to check, then return one corrected version.
+| You say | Your Bot does |
+| --- | --- |
+| “Write a two-line update.” | Drafts it here without checking the model catalog. |
+| “Are you sure?” | Checks the dates and numbers against the source. |
+| “Ask another model to review that update.” | Sends one reviewer the existing draft and original notes once authorized. |
 
 ### Where it helps
 
@@ -88,20 +90,21 @@ The demos use fictional models, without contacting Orca. The installer previews 
 python3 install.py --apply
 ```
 
-The default destination is `~/.agents/skills/orca-keyflow`. Use `--skills-dir` to choose a different parent. The installer refuses to replace an existing directory. Reload skills in your host or point your Bot directly to [SKILL.md](SKILL.md). Ask your Bot to use Keyflow. A preview shows a plan. The Bot needs to start each step and check its result.
+The default destination is `~/.agents/skills/orca-keyflow`. Use `--skills-dir` to choose a different parent. The installer refuses to replace an existing directory. Reload skills in your host or point your Bot directly to [SKILL.md](SKILL.md). Keep using your usual model. The Bot coordinates extra work only when needed and checks the result.
 
 ## Model selection
 
 ![Fixing a button color selects demo-mini at low effort. Tracing a race condition selects demo-pro at xhigh.](assets/effort.en.svg)
 
-Reproduce the comparison offline using the [sample catalog](examples/catalog.json).
+The first command keeps the edit local. The next two explicitly preview assigning it to a coding agent using the [sample catalog](examples/catalog.json).
 
 ```sh
-python3 scripts/keyflow.py plan "Fix a button color" --catalog-file examples/catalog.json
-python3 scripts/keyflow.py plan "Fix a race condition" --catalog-file examples/catalog.json
+python3 scripts/keyflow.py plan "Fix a button color"
+python3 scripts/keyflow.py plan "Fix a button color" --role code --catalog-file examples/catalog.json
+python3 scripts/keyflow.py plan "Fix a race condition" --role code --catalog-file examples/catalog.json
 ```
 
-Online, Keyflow checks the current workspace's agents, model IDs and supported effort levels. The coordinator can supply the scope, complexity, stakes and constraints. The rules use these inputs to rank candidates. A model name alone cannot establish quality or price.
+When planning delegated work, Keyflow checks the current workspace's agents, model IDs and supported effort levels. The coordinator can supply the scope, complexity, stakes and constraints. The rules use these inputs to rank candidates. A model name alone cannot establish quality or price.
 
 | Example task | Effort |
 | --- | --- |
@@ -111,7 +114,7 @@ Online, Keyflow checks the current workspace's agents, model IDs and supported e
 | Fix a race condition | `xhigh` |
 | Plan an architecture change | `max` |
 
-To try each example offline, replace the quoted task in either command above. For the last row, add `--complexity architecture` to mark the decision as hard to reverse.
+For other tasks, choose the corresponding role, such as `--role write` for a summary or `--role design` for a homepage. For the last row, use `--role plan --complexity architecture`.
 
 **Budget modes** include `balanced`, `economy`, `quality` and `included`. The first three are preferences. The last requires models you have verified and marked as included in your plan. The catalog cannot verify billing or remaining credits. Replace the fictional values in the [policy example](examples/policy.json) with trusted data before use.
 

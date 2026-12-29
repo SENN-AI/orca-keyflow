@@ -7,18 +7,13 @@ import time
 from catalogue import LEVELS, named_target, valid_id
 from orca_native import Blocked
 from routing import ROLES
-from intent import intent
+from intent import ARCH, CRITICAL, DEEP, ESCALATE, intent
 
 BUDGETS = ("balanced", "economy", "quality", "included")
 COSTS = ("included", "low", "standard", "unknown", "premium")
 BASE = {"write": 1, "research": 2, "plan": 2, "discuss": 2, "design": 2,
         "code": 2, "verify": 1, "review": 2}
 LIGHT = r"润色|改写|精简|缩成|改个字|错别字|措辞|按钮.{0,6}(?:颜色|文案)|拼写|typo|button colou?r|polish"
-DEEP = (r"跨模块|多个?模块|复杂|并发|死锁|疑难|架构|根因|深入思考|深度推理|重大|核心系统|"
-        r"数据一致性|分布式|竞态|deadlock|race condition|cross.module|complex|architecture")
-CRITICAL = r"重大商业决策|线上事故|生产故障|核心数据|资金|不可逆|全局架构|高风险|critical|incident"
-ARCH = r"(?:全局|难回退|不可逆|重大).{0,8}架构(?:取舍|决策|选择|设计)?"
-ESCALATE = r"复测仍失败|复测失败|多次失败|反复失败|结论冲突|证据冲突|仍未解决|再深入一档"
 LIGHT_MODEL = r"(?:^|[-_/.])(mini|flash|fast|nano|haiku|small|lite|luna)(?:$|[-_/.:])"
 STRONG_MODEL = r"(?:^|[-_/.])(pro|opus|astra|reasoner|thinking|large)(?:$|[-_/.:])"
 
