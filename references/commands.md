@@ -1,84 +1,175 @@
+[Orca Keyflow](https://github.com/SENN-AI/orca-keyflow)　/　工具手册　02
+
 # 调度命令与恢复
 
-日常用户可以只说需求。下面的命令给主控和维护者使用。脚本仅依赖 Python 标准库。示例从仓库根目录运行。真实 Orca 调用要保留目标对话的工作目录，将脚本改成其实际绝对路径。Windows 可将 `python3` 换成 `py -3`。
+日常使用直接说需求就行。这份手册给需要操作 Orca 的主控和维护者。命令只依赖 Python 标准库，Windows 可将 `python3` 换成 `py -3`。
 
-## 从预览开始
+[预览](#先预览) · [选择角色](#选择角色) · [派单](#真实派单) · [续接](#续接和讨论) · [检查审次](#派审前检查已有轮次) · [恢复](#中断后先查证)
+
+## 先预览
+
+**离线试用**　在仓库根目录运行，不会联系 Orca 或模型。
 
 ```sh
 python3 scripts/keyflow.py demo
 python3 scripts/keyflow.py demo --single
 python3 scripts/keyflow.py plan "整理周报并独立复核" --agents codex,antigravity,kimi
-python3 scripts/keyflow.py plan "设计首页，修复代码并验收" --mode project --agents codex
+python3 scripts/keyflow.py plan "修复并发故障" --catalog-file examples/catalog.json
 ```
 
-`demo` 和 `plan --agents` 不调用 Orca。建议由关键词和角色映射生成，由主控结合上下文判断，关键词不能提供权限隔离。计划中的步骤尚未运行。`direct` 留主会话，`boundary` 暂停敏感动作，`staged` 逐步验收，`single` 为单一执行者，`parallel` 为显式指定的独立视角。
-
-以下调用需要当前 Orca 会话。选择器必须指向本机工作区。若 `current` 找不到，先核实当前工作目录，或用 `--worktree` 指定 Orca 已有的精确选择器，例如 `folder:<id>`。不要为了试用新建 Git 仓库。
+**本机预览**　在目标 Orca 会话的工作目录运行。下面用相对路径表示脚本位置。如果脚本装在别处，请换成实际绝对路径，保留原工作目录。
 
 ```sh
-python3 scripts/keyflow.py doctor
+python3 scripts/keyflow.py doctor --catalog
 python3 scripts/keyflow.py plan "按周整理会议纪要"
 python3 scripts/keyflow.py worker "写一份会议简报" --mode bot --role write
 python3 scripts/keyflow.py worker "对比两套布局" --parallel research,design
 ```
 
-## 模型和角色
+`current` 找不到时先核实当前目录。也可以用 `--worktree` 指定 Orca 已有的精确选择器，例如 `folder:<id>`。试用不需要新建 Git 仓库。
 
-在线规划和新派单默认从工作区目录自动选择型号与强度。起草、设计、工程、讨论和复核分别考虑执行器专长。见[自动选模与额度说明](selection.md)。**kimi 只是执行入口，实际模型由本机配置决定。** 无目录的入口不会收到虚构的型号参数。
+### 读懂 route
 
-可用角色为 `research`、`write`、`design`、`plan`、`code`、`verify`、`review`、`discuss`。复核或讨论时用 `--author codex` 标记原执行器，自动选择时优先错开。不同执行器仍可能共用同一底层模型。只有一个时另开会话，并说明同源限制。
+| 结果 | 现在该做什么 |
+| --- | --- |
+| `direct` | 留在主会话处理。 |
+| `boundary` | 暂停敏感操作，先核实授权与范围。 |
+| `single` | 计划交给一位执行者。 |
+| `staged` | 前后步骤有依赖，按 `--role` 每次派一个环节，验收后再继续。 |
+| `parallel` | 指定 2 至 3 个独立的只读视角。 |
 
-可选个人映射见[配置示例](../examples/config.json)。只写你要固定的角色。选型优先级依次为明确命令行选择、用户指令点名、当前场景、通用 roles、自动选择。预算与允许范围始终有效。默认读用户主目录下的 `.config/orca-keyflow/config.json`。用 `--config` 指定其他受信文件，不读取未授权项目里的配置。角色映射只放 agent 和可选的 model、effort，单独的 policy 配置预算等约束。不放密钥。示例中的 ID 须换成你的实际目录值。
+以上只说明分工建议。实际要结合上下文核对，关键词不能隔离权限。
+
+## 选择角色
+
+| 要交付什么 | 参数 |
+| --- | --- |
+| 核实资料、整理文稿 | `research`、`write` |
+| 方案、第二意见 | `plan`、`discuss` |
+| 视觉交互、工程实现 | `design`、`code` |
+| 验收、独立复核 | `verify`、`review` |
+
+复核或讨论时用 `--author codex` 标记原执行器。知道实际型号时再传 `--author-model`。不同执行器仍可能使用同一模型。只有一个模型时另开会话并说明同源限制。
+
+默认按当前工作区的目录自动选择。完整命令行指定、用户点名、场景映射、通用角色映射、自动选型依次生效。预算与允许范围始终有效。[查看选模与额度规则 →](selection.md)
+
+<details>
+<summary><strong>固定某个角色使用的模型</strong></summary>
+
+参考[配置示例](../examples/config.json)，只写要固定的角色。默认配置在用户主目录下的 `.config/orca-keyflow/config.json`。用 `--config` 指定其他受信文件。不要使用未经核实的项目配置，也不要在配置中写入密钥。
 
 ```json
-{"roles":{"review":{"agent":"codex","model":"your-model-id","effort":"high"}}}
+{
+  "roles": {
+    "review": { "agent": "codex", "model": "your-model-id", "effort": "high" }
+  }
+}
 ```
 
-`doctor --catalog` 列出本机模型目录并核对已固定的型号。单次指定用 `--agent`、`--model`、`--effort`。指定档位必须指定模型，指定模型必须指定执行器。真实 worker 预览和启动均检查显式型号。执行器不支持选模时，仅在用户接受本机默认的情况下省略型号和档位。不能用默认值替代用户的明确选择。
+将占位 ID 换成本机实际值。用 `doctor --catalog` 检查目录和已固定的型号。单次指定用 `--agent`、`--model`、`--effort`。指定档位须同时指定型号，指定型号须同时指定执行器。只支持默认启动的执行器无法确认指定型号，不能替用户降档。
 
-## 实际派发
+</details>
 
-`worker` 和 `follow` 不加 `--launch` 都是预览。实际派发需有用户授权并附 `--launch --key 唯一动作标识`，可能消耗模型额度。先核实材料允许给所选服务商。以下是可改写的调用格式，事项号和 ID 必须来自自己的会话。不要照搬示例发真实任务。
+## 真实派单
+
+> [!WARNING]
+> 下方带 `--launch` 的命令会提交工作，可能消耗额度。先核实授权、服务商可见范围和原任务状态。不要直接使用示例事项编号或请求键。
+
+以 Bot 事项 18 的周报为例。把原纪要放在 `notes.txt`，先看分工，再按实际授权启动。
 
 ```sh
-python3 scripts/keyflow.py worker "依据给定材料整理周报" --mode bot --role write --item 18 --launch --key team-18-draft-v1
-python3 scripts/keyflow.py worker "对照材料核对日期与遗漏" --material draft.txt --mode bot --role review --author kimi --item 18 --launch --key team-18-review-v1
-python3 scripts/keyflow.py status DISPATCH_ID
-python3 scripts/keyflow.py receipt team-18-draft-v1
-python3 scripts/keyflow.py follow DISPATCH_ID "将第一段缩成两句" --item 18 --launch --key team-18-shorten-v2
+python3 scripts/keyflow.py worker "整理周报" --material notes.txt --role write --item 18
 ```
-
-- Bot 中传原事项编号，普通对话省略 `--item`。任务可改为 `--input 文件` 或 `--input -` 从标准输入读取 UTF-8，便于传多行材料。子进程通过标准输入接收内容。
-- `--parallel research,design` 只用于同一材料上的 2 至 3 个独立只读视角。不要并行启动写稿和对该稿的复核。尚无 Run 时先确认首个启动，再将其余任务放进同一个 Run。部分失败逐个核对，不整批重发。等待原生回报，不轮询。
-- 默认为只读提示。获准修改本地内容时，用单一 `--role code`、`design` 或 `write` 加 `--write-scope` 写清允许的文件。**提示不能代替沙箱。** 写任务开始前还需核对当前写入者、未提交改动和宿主权限。
-- 需要新工作树时使用 `--mode project --role code --write-scope src/editor.py --worktree new-top-level --repo id:REPO_ID --name edit-fix`。仅指定特殊起点时加 `--base`。新树可能执行仓库的已批准初始化操作，先核实项目设置。不会主动执行提交、推送或清理。
-- `follow` 只续当前 Run 中成功结束且没有后继的派发，不换模型。进行中的补充通过 Orca 原生消息指向原执行者。需要盲审就使用新会话。
-
-## 两个模型怎样讨论
-
-例如，主控想做一场长直播，用户要求找另一个模型独立判断。先只给共同条件，不给主控答案。下例不启动任何执行者。
 
 ```sh
-python3 scripts/keyflow.py plan "请独立思考首场直播做 20 分钟还是 60 分钟，只有两人值班" --author codex --agents codex,antigravity
-python3 scripts/keyflow.py worker "首场直播做 20 分钟还是 60 分钟，只有两人值班" --role discuss --author codex
+python3 scripts/keyflow.py worker "整理周报" --material notes.txt --role write --item 18 --launch --key team-18-draft-v1
 ```
 
-脚本能识别常见点名句式。用户指定时要核对结果，复杂句式用明确参数。授权后按上一节执行首轮。等到原派发成功结束，主控提出能区分方案的反例。例如，对方选了 60 分钟，再向原执行者提出“设备只能借到 45 分钟，含调试时间，你会改选哪种，为什么”。用 `follow` 加真实派发 ID 和本轮独立请求键。主控核对回应和真实条件后交一份定案。没有实际续派回执时只能说收到了独立意见。
+等原作者返回后，把原材料和经过确认的那一版草稿放进 `review.txt`，再独立复核。下例假设原作者通过 `kimi` 执行，实际用谁要看回执。
+
+```sh
+python3 scripts/keyflow.py worker "核对日期与遗漏" --material review.txt --role review --author kimi --item 18 --launch --key team-18-review-v1
+```
+
+- **事项**　Bot 任务沿用原编号，普通聊天省略 `--item`。
+- **材料**　`--material` 单独附上参考资料。`--input 文件` 或 `--input -` 从 UTF-8 文件或标准输入读取任务指令。子进程通过标准输入接收任务。
+- **选模**　若授权以预览为准，用 `--expect-selection` 传入这次 worker 预览中的 `selection_id`。执行者、型号、档位或费用类别变化时停止。
+- **并行**　只在没有依赖时用 `--parallel research,design`。没有 Run 时先确认首个启动，再把剩余任务放入同一 Run。部分失败逐个核对，勿整批重发。等原生回报，不轮询。
+
+<details>
+<summary><strong>项目写入与新工作树</strong></summary>
+
+默认只在提示中要求只读。文件权限需要宿主保障。获准写文件时，用单一 `--role code`、`design` 或 `write` 加 `--write-scope` 指定范围。先核实在途写入者和未提交改动。
+
+确实需要独立工作树时，可以在预览命令中使用以下参数组合。
+
+```text
+--mode project --role code --write-scope src/editor.py
+--worktree new-top-level --repo id:REPO_ID --name edit-fix
+```
+
+仅指定特殊起点时加 `--base`。新工作树可能执行项目已配置的初始化操作，先核实设置。脚本不会主动提交、推送或清理。
+
+</details>
+
+## 续接和讨论
+
+`follow` 只续当前 Run 中成功结束且没有后继的派发，沿用原模型。进行中的补充通过 Orca 原生消息交给原执行者。需要盲审则另开干净会话。
+
+```sh
+python3 scripts/keyflow.py follow DISPATCH_ID "把第一段缩成两句" --item 18
+```
+
+上面只预览。确需续接时，用真实派发 ID 并追加 `--launch --key team-18-shorten-v2`。同一动作沿用同一请求键。
+
+### 请两个模型讨论一次
+
+1. **各想一遍。** 主控先独立判断，给另一位模型相同的条件，暂不透露自己的倾向。
+2. **提出反例。** 若对方建议直播 60 分钟，就把“设备只能借 45 分钟，含调试”交回原模型，问它如何修正。
+3. **核实结论。** 等实际续派回报，再根据条件给用户一个建议。只收到首轮意见时不要声称已讨论过。
+
+```sh
+python3 scripts/keyflow.py worker "首播做 20 分钟还是 60 分钟？只有两人值班。" --role discuss --author codex
+```
 
 ## 派审前检查已有轮次
 
-如果有明确上限和可核实的历史，按[审次核对](checker.md)准备快照。这条示例只预览，不派发。
+有明确上限和可核实的历史时，按[审次核对](checker.md)准备快照。下面只预览。
 
 ```sh
 python3 scripts/keyflow.py worker "核对第三稿中的日期" --role review --review-history examples/room.txt --change "demo/notes#18" --head rev-c --limit 2 --complete
 ```
 
-使用上述参数后，启动时重新读取历史。记录不明、超限、有在途审查或本版本已出报告时停止。将 `room.txt` 换成 `limit.txt` 可查看拦截结果。版本需要能在提供的材料里找到，复核者须先核实版本。脚本不会自动更新快照或从原系统补齐历史。未提供这组参数时不执行次数检查。项目有上限时主控仍需在所有入口遵守同一规则。
+把 `room.txt` 换成 `limit.txt` 可看拦截结果。带上这组参数时，启动前会重新读取历史。记录不明、超限、有在途审查或本版已有报告时停止。
 
-## 中断与重复保护
+复核者还须核实材料中的实际版本。脚本不会自动更新快照或补齐历史。不提供这组参数就不会自动检查次数，主控仍须遵守项目约定。
 
-同一个已授权动作用同一稳定键，包含项目或 Bot、事项、步骤和版本。不要使用时间戳或会话 ID 规避去重。启动前独占创建本机标识。默认在用户主目录的 `.local/state/orca-keyflow`，设有 `XDG_STATE_HOME` 时使用该目录下的 `orca-keyflow`。不保存任务正文。预览不写标识。
+## 中断后先查证
 
-`receipt` 读取本机启动摘要，`status` 读取 Orca 当前状态。实际回执中的 effective 是启动设置，不代表任务完成。退出码 0 仅表示本命令完成，非零时检查错误、原事项、Run、请求与派发 ID。原 CLI 返回的失败阶段和可识别请求编号会保留。标识为 uncertain、缺失、损坏或中断时都不要据此认定没有执行。确认未启动后才能按原生恢复指引进行新尝试，保留原证据。不要自动清除标识。
+```sh
+python3 scripts/keyflow.py receipt team-18-draft-v1
+python3 scripts/keyflow.py status DISPATCH_ID
+```
 
-本机键无法阻止不同机器、不同键或直接调用 Orca 的重复工作。所有入口都要先查原事项。没有 Python 时，主控可按本机 Orca 指南直接使用 `orchestration worker-start`、`worker-show`、`send`，沿用真实 `--item` 和完整回执。没有脚本时不具备本机键保护。远端服务器、特殊启动参数和调度恢复请使用宿主提供的当前版本指南。
+| 你手上有什么 | 先查哪里 |
+| --- | --- |
+| 稳定请求键 | `receipt` 查看本机启动摘要，找原派发 ID。 |
+| 派发 ID | `status` 核对 Orca 当前状态和后继派发。 |
+| 空回执、状态矛盾或 `uncertain` | 查原事项、Run、请求 ID 和失败阶段。未确认之前不要重发。 |
+
+`effective` 记录启动设置。完成与否看原执行者回报。命令退出码 0 只表示当前命令成功，非零时保留可识别的原始请求编号和失败阶段。
+
+请求键建议包含项目或 Bot、事项、步骤和版本。不要用时间戳或会话编号绕过去重。启动前独占创建本机标识，预览不写入。标识缺失、损坏或中断都不能证明任务未执行。核实未启动后才能按原生恢复指引处理，保留原证据。
+
+<details>
+<summary>本机存储与其他入口</summary>
+
+默认位置为 `~/.local/state/orca-keyflow`。设置了 `XDG_STATE_HOME` 时使用它下面的 `orca-keyflow`。摘要不保存任务正文。本机键无法阻止跨设备、换键或直接使用 Orca 时的重复工作。
+
+没有 Python 时，主控可按本机指南使用原生 `orchestration worker-start`、`worker-show` 和 `send`。沿用真实事项编号和完整回执，原生入口没有脚本提供的本机键保护。远端服务器与特殊启动参数遵循宿主当前版本文档。
+
+</details>
+
+---
+
+[← 自动选模](selection.md)　·　[审次核对 →](checker.md)　·　[交接单](../templates/handoff.md)

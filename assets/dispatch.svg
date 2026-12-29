@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="332" viewBox="0 0 1040 332" role="img" aria-labelledby="title desc">
+  <title id="title">三个选题，两个视角，一份建议</title>
+  <desc id="desc">Bot 接到选题任务后，获准并行核实资料和分析受众，再整合两份依据，交付一份建议。</desc>
+  <defs>
+    <clipPath id="pan"><rect width="1040" height="332" rx="20"/></clipPath>
+    <pattern id="chart" x="20" y="16" width="50" height="50" patternUnits="userSpaceOnUse">
+      <path fill="none" stroke="#3f829d" stroke-opacity=".20" d="M0 50V0h50"/>
+      <circle cx="1" cy="1" r="1.8" fill="#3a7996" opacity=".65"/>
+    </pattern>
+    <g id="arrow"><path d="m-7-8 13 8-13 8" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></g>
+  </defs>
+  <g clip-path="url(#pan)">
+    <rect width="1040" height="332" fill="#032039"/>
+    <rect width="1040" height="332" fill="url(#chart)"/>
+    <g fill="none" stroke="#13445e" stroke-width="2">
+      <path d="M-20 285q95-45 155 19c71 77 172-11 234 52M-20 298q91-46 146 13c76 81 178-15 230 54M-17 314q77-47 133 9c74 74 168 1 217 49"/>
+      <path d="M704-16q25 76 104 67t137 23q55 26 116-12M728-14q27 64 83 53t138 18q54 31 112-11M750-14q24 51 64 39t152 23q58 16 92-16"/>
+    </g>
+    <g fill="none" stroke-width="4" stroke-linecap="round">
+      <path stroke="#62d8df" d="M169 145h60c91 0 95-61 174-61h43M654 84h25c74 0 83 61 148 61h28"/>
+      <path stroke="#ff8150" d="M169 145h60c91 0 95 101 174 101h43M654 246h25c74 0 83-101 148-101h28"/>
+    </g>
+    <g color="#62d8df"><use href="#arrow" x="355" y="94" transform="rotate(-24 355 94)"/><use href="#arrow" x="733" y="97" transform="rotate(31 733 97)"/></g>
+    <g color="#ff8150"><use href="#arrow" x="354" y="232" transform="rotate(27 354 232)"/><use href="#arrow" x="741" y="218" transform="rotate(-42 741 218)"/></g>
+    <g fill="#022039" stroke="#fff0d5" stroke-width="4">
+      <circle cx="141" cy="145" r="48"/><circle cx="226" cy="145" r="7"/><circle cx="831" cy="145" r="7"/>
+    </g>
+    <circle cx="897" cy="145" r="48" fill="#ff602a"/>
+    <g stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="none" stroke="#fef0da" d="M120 129q0-5 5-5h32q5 0 5 5v25q0 5-5 5h-16l-13 10v-10h-3q-5 0-5-5zM131 137h20m-20 10h11"/>
+      <path fill="none" stroke="#071f36" stroke-width="6" d="m875 146 15 15 29-33"/>
+      <g fill="#092e49"><circle cx="456" cy="84" r="37" stroke="#62d8df"/><circle cx="456" cy="246" r="37" stroke="#ff8150"/></g>
+      <g stroke="#62d8df" fill="none"><circle cx="452" cy="80" r="12"/><path d="m461 89 11 11"/></g>
+      <g stroke="#ff8150" fill="none"><circle cx="456" cy="237" r="7"/><path d="M442 261v-4a14 10 0 0 1 28 0v4m-34-15a8 8 0 0 1 8-7m32 7a8 8 0 0 0-8-7"/></g>
+    </g>
+    <g fill="#fff1db" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="33" font-weight="650">
+      <text x="141" y="238" text-anchor="middle">三个选题</text>
+      <text x="510" y="96">核实资料</text>
+      <text x="510" y="258">分析受众</text>
+      <text x="897" y="238" text-anchor="middle">一份建议</text>
+    </g>
+  </g>
+</svg>

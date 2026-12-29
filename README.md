@@ -1,87 +1,87 @@
-# orca-keyflow
+<p align="center">
+  <img src="assets/orca-keyflow.jpg" alt="Orca Keyflow" width="100%">
+</p>
 
-[![Checks](https://github.com/SENN-AI/orca-keyflow/actions/workflows/checks.yml/badge.svg)](https://github.com/SENN-AI/orca-keyflow/actions/workflows/checks.yml)
-[![MIT License](https://img.shields.io/badge/license-MIT-24635a)](LICENSE)
+<h2 align="center">把任务交给 Bot，让它按难度选模型和思考强度</h2>
 
-**你只管说要什么。让一个主控接单、分工、核对结果，再回你一份能用的成品。**
+<p align="center">
+  <a href="https://github.com/SENN-AI/orca-keyflow/actions/workflows/checks.yml"><img alt="Linux 和 Windows 测试" src="https://github.com/SENN-AI/orca-keyflow/actions/workflows/checks.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="MIT 许可证" src="https://img.shields.io/badge/License-MIT-08748B?labelColor=07243D"></a>
+  <a href="README.en.md"><img alt="Read in English" src="https://img.shields.io/badge/Read_in-English-CC481D?labelColor=07243D"></a>
+</p>
 
-Orca Keyflow 是给日常 Bot 和项目团队用的多模型协作 Skill。写周报、做调研、整理会议记录都能用。有一个模型就能开始，有多个模型可以分工、交叉核对。日常任务不需要代码仓库。
+<p align="center">
+  <a href="#快速开始">快速开始</a>　·　<a href="references/bot.md">日常 Bot</a>　·　<a href="references/project.md">项目研发</a>　·　<a href="references/selection.md">选模规则</a>　·　<a href="references/commands.md">命令手册</a>
+</p>
 
-[试用一句话](#试用一句话) · [日常 Bot](references/bot.md) · [项目研发](references/project.md) · [自动选模](references/selection.md) · [进阶命令](references/commands.md) · [审次核对](references/checker.md)
+**Orca Keyflow** 是给 Orca Bot 和项目团队用的协作技能。你只跟一个 Bot 说话。它能自己处理小事，也能请别的模型查资料、写稿、挑错，最后给你一份合并好的结果。
 
-## 试用一句话
+## 快速开始
 
-把下面这段发给能读取 GitHub 的 Orca Bot 或项目主控。
+把这段话复制给能读取 GitHub 的 Orca Bot。用虚构材料试一次，无需 Git 仓库，也不用先安装。
 
 ```text
 请读取 https://raw.githubusercontent.com/SENN-AI/orca-keyflow/main/SKILL.md
-按它在这次对话里试用。把下面三句话整理成周报，核对有没有把计划写成已完成。
-只回草稿，不外发，不开其他会话。
-周一决定周五试播，周三完成脚本，设备借用还没确认。
+按这套流程写一份两行周报，核对哪些事还没完成。
+周一决定周五试播，周三写完脚本，设备借用还没确认。
+只在这里给草稿，不开其他会话，不外发。
 ```
 
-你应当收到类似这样的内容。
-
-> **本周完成**　试播脚本已于周三完成。
+> **本周完成**　周三写完了试播脚本。
 >
 > **接下来**　计划周五试播，设备借用待确认。
->
-> **核对结果**　目前没有试播完成或设备到位的证据。
 
-想长期使用，可以把下一段也发给它。
+这次核对的关键在于，“计划试播”和“已经试播”差了一个事实。
+
+### 让 Bot 安装并预览分工
 
 ```text
-请把 https://github.com/SENN-AI/orca-keyflow 安装到当前 Bot 或项目能读取的技能目录。
-保留原有设置，遇到同名目录不覆盖。用 doctor --catalog 看本机有哪些模型和思考档位。
-分别预览“整理会议纪要”和“分析跨模块故障”。告诉我会选谁、想多深、为什么。
-不发送真实任务，不更改默认模型。
+请把 https://github.com/SENN-AI/orca-keyflow 安装到当前 Bot 的技能目录。
+保留我的设置，遇到同名目录先停下。检查本机有哪些模型和思考档位。
+分别预览“整理会议纪要”和“排查跨模块故障”，告诉我会选谁、为什么。
+只做预览，不派单，不修改默认模型。
 ```
 
-如果 Bot 无法下载或安装，可[下载 ZIP](https://github.com/SENN-AI/orca-keyflow/archive/refs/heads/main.zip)，解压后让它直接读 [SKILL.md](SKILL.md)。首次读说明不会自动安装或改变模型配置。
+Bot 无法直接下载时，可以[下载 ZIP](https://github.com/SENN-AI/orca-keyflow/archive/refs/heads/main.zip)，解压后让它读取 [SKILL.md](SKILL.md)。要手动安装，见[本地安装](#本地安装)。
 
-已有可用模型，想体验一次真正的分工？确认接受模型用量后，继续用上面的虚构材料说。
+## 同样是修复，为什么选了不同的模型？
 
-> 用 Keyflow 整理这三句话。允许用我已配置的执行器开一个会话写稿，再开一个会话独立核对。有不同模型就错开用。只交一份周报，告诉我谁实际参与了，不外发。
+![离线选模对照。修复按钮颜色选择 demo-mini 的 low 档，排查跨模块并发故障选择 demo-pro 的 xhigh 档。](assets/effort.svg)
 
-## 日常怎么用
+左边只改一个属性。右边要找出多个模块在什么顺序下才会出错。Keyflow 会结合任务类型、复杂度、影响范围和预算，从当前工作区的模型目录里选型。
 
-| 你说 | 主控怎么做 |
+图中是[离线示例](examples/catalog.json)里的虚构型号。实际结果取决于你安装的执行器和它们支持的档位。
+
+| 交给 Bot 的任务 | 建议思考强度 |
 | --- | --- |
-| “把这段话改得更客气。” | 直接给改稿，不额外起人 |
-| “先让另一个模型独立想一遍，你俩碰撞一下，最后你来定。” | 先各自判断，再把关键反例交回原执行者，主控给出取舍与依据 |
-| “比较三个选题。资料和受众分开看，最后只给我一个推荐。” | 经授权后并行查证独立问题，主控说明依据和取舍 |
-| “根据会议纪要写公告，再找另一个模型挑错。” | 先起草，再让独立会话对照原材料核对数字、日期和遗漏 |
-| “昨天那份做到哪了？只查进度。” | 查原事项和执行者，不唤醒旧任务，不重复做 |
-| “修复登录页报错，按钮样式也要调整。” | 读项目约定，按写入范围和依赖安排修复、界面与验证，保留同例复测证据 |
+| 润色几句话、修正错字 | `low` |
+| 整理会议纪要、修复单点错误 | `medium` |
+| 设计首页、做市场分析、独立复核 | `high` |
+| 排查并发故障、讨论重大决策 | `xhigh` |
+| 做难以回退的全局架构取舍 | `max` |
 
-Bot 也能管项目。原事项追踪的是**谁在做、交付给谁**，项目版本决定**哪次结果还能用**。交接时两种信息都要保留。
+[查看选模依据、预算与额度设置 →](references/selection.md)
 
-## 它怎样选模型
+## 哪些事可以一起做？
 
-主控需要分工时，Keyflow 会查当前工作区能用的执行器、型号和思考档位，再为每一步选择。比如两个任务都要求修复问题，处理方式可以差很多。
+> “这三个选题里，哪个最值得拍？分头查资料、看受众，最后只推荐一个。”
 
-| 你交代的事 | 自动选择的方向 | 目标思考强度 |
-| --- | --- | --- |
-| 改按钮颜色，或润色几句话 | 能直接做就直接做，需要分工时偏好轻量模型 | low |
-| 整理会议纪要、修一个简单的代码错误 | 选择适合写作或工程的模型 | medium |
-| 设计首页、做商业分析 | 视觉和分析分别选型 | high |
-| 排查跨模块并发故障、重大商业决策 | 优先能深入推理的模型，必要时找第二意见 | xhigh |
-| 难回退的全局架构取舍 | 只在有支持且符合预算时用更深档位 | max |
+![Bot 接到三个选题，分两路核实资料、分析受众，再汇总成一份建议。](assets/dispatch.svg)
 
-**你点名的型号和档位不会自动降级。** 没点名时，主控可依据实际任务补充复杂度、重要性或复测失败的信息。选型结果会解释原因和限制。指令和待处理材料分开，避免把纪要里的“部署故障”误当成操作请求。
+核实资料和分析受众可以同时进行。写完公告再核对日期则要按顺序来，复核者得先看到同一份定稿。
 
-自动选择依赖目录和规则，无法保证每次都是最优解。部分执行器只允许默认启动。目录也不能证明已登录、剩余额度或是否免费。可选配[套餐、额度、可用执行器和角色偏好](references/selection.md)。明确要求零额外费用时，只选择已核实并标为套餐内的选项。不会更改其他 Bot 的默认设置。
+| 你可以这样说 | Bot 会怎么做 |
+| --- | --- |
+| “你们分别想一遍，再讨论，最后你来定。” | 先各自判断，再把关键反例交回原模型，说明取舍。 |
+| “接着昨天第三稿改，保留原文。” | 查找原事项、稿件版本和负责人，核实后续接。 |
+| “登录页又报错了，看看上次漏了什么。” | 先复现，再按修改范围分工，用原来的步骤复测。 |
+| “只告诉我进度。” | 查现有记录，不唤醒执行者，不重复开工。 |
 
-## 工具能做什么
+**只装了一个模型也能用。** 要求独立复核时可以另开干净会话，并明确两次判断来自同一模型。
 
-- **零配置体验**　只读 Skill 即可使用流程。配套脚本用 Python 标准库，不需要 pip 或本项目专用密钥。
-- **真实调度**　已配置的 Orca 会话可以通过原生接口派发、续接、查看状态和核对回执。只有授权范围内的任务才执行。脚本的真实启动与续接都需要显式 `--launch` 和请求键，可能产生模型费用。
-- **交接防重**　原事项与执行记录是依据。本机相同请求键重复提交会被拦住。跨设备或绕开脚本时，仍需由主控在原系统核实。脚本没有给执行器加权限沙箱。
-- **版本验收**　两轮审查分别覆盖 A、B，改到 C 后仍然已用两轮，但 C 还没有报告。[离线核对工具](references/checker.md)把这两件事分开计算。交付可复用[交接单](templates/handoff.md)。
+## 本地安装
 
-## 安装和验证
-
-下载解压后在目录中运行。建议 Python 3.11 或更新版本。Windows 可将 `python3` 换成 `py -3`。
+在解压目录内运行。建议 Python 3.11 或更新版本，只需标准库。Windows 可将 `python3` 换成 `py -3`。
 
 ```sh
 python3 scripts/keyflow.py demo
@@ -89,18 +89,42 @@ python3 scripts/keyflow.py demo --single
 python3 install.py
 ```
 
-前两条离线演示分工，第三条只预览安装位置。需要安装时运行 `python3 install.py --apply`。默认写入用户主目录下的 `.agents/skills/orca-keyflow`，可用 `--skills-dir` 选择当前 Bot 或项目自己的技能父目录。安装器只创建新目录并复制技能文件。按宿主规则重新加载技能，或让主控直接读取入口文件。
+前两条命令离线演示分工和选模，第三条只显示安装位置。确认位置后再运行安装命令。
 
-在实际 Orca 会话的工作目录中，用脚本绝对路径执行 `doctor`。真实调度需要本机 Orca CLI、可用的执行器和有效的账号。目录可见不代表已登录。首次使用先看[调度与恢复手册](references/commands.md)。
+```sh
+python3 install.py --apply
+```
+
+默认安装到 `~/.agents/skills/orca-keyflow`，可用 `--skills-dir` 选择技能父目录。安装器不覆盖同名目录。按宿主规则重新加载技能，或在当前对话中直接读取入口文件。
+
+> [!IMPORTANT]
+> 真实派单需要可用的 Orca 会话、执行器和账号，可能产生费用。目录无法证明剩余额度或套餐权益。如果只允许套餐内模型，请先[配置费用范围](references/selection.md)。点名的型号或档位无法核实时会停止。
+
+## 按需阅读
+
+| 想解决的问题 | 打开这份说明 |
+| --- | --- |
+| 整理周报、做选题、写公告 | [日常 Bot](references/bot.md) |
+| 分配写入范围、复现故障、并行验收 | [项目研发](references/project.md) |
+| 找到适用的模型、设置预算、判断何时升档 | [自动选模](references/selection.md) |
+| 派单、续接、找回中断的任务 | [调度命令](references/commands.md) |
+| 区分用过几次审查和当前版本是否已审 | [审次核对](references/checker.md) · [交接单](templates/handoff.md) |
+
+<details>
+<summary><strong>维护者如何验证安装包</strong></summary>
+
+在仓库根目录运行完整测试。
 
 ```sh
 python3 -B -m unittest discover -s tests -v
 ```
 
-CI 在 Linux 和 Windows 上运行命令行测试。Orca 接口由隔离的离线进程模拟，测试不会调用真实模型。请不要在公开 Issue 和 PR 中提交私有材料、配置、凭证或会话记录。
+[GitHub Actions](https://github.com/SENN-AI/orca-keyflow/actions/workflows/checks.yml) 在 Linux 和 Windows 上运行测试，Orca 接口由本地隔离进程模拟。真实账号、计费、工作区权限和送达结果要分别核实。公开反馈时请移除私有材料、配置、凭证及会话记录。
 
-## 来源与许可
+</details>
 
-[Paul-Jeo/orca-flow](https://github.com/Paul-Jeo/orca-flow) 启发了按任务轻重分流、跨模型复核、让 CI 与审查并行及把重复故障转成回归检查的做法。Keyflow 独立实现了面向日常 Bot 和项目的流程，未复制该仓库源码。本项目与 Orca 官方无隶属关系。
+---
 
-[MIT License](LICENSE) · SENN-AI
+[Paul-Jeo/orca-flow](https://github.com/Paul-Jeo/orca-flow) 启发了按任务轻重分工、跨模型复核、同版并行审查和积累回归用例的做法。Keyflow 独立实现，与 Orca 官方无隶属关系。
+
+**SENN-AI**　·　[MIT 许可证](LICENSE)　·　[English](README.en.md)　·　[回到快速开始](#快速开始)
