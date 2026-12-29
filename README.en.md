@@ -2,7 +2,7 @@
   <img src="assets/orca-keyflow.jpg" alt="Orca Keyflow" width="100%">
 </p>
 
-<h2 align="center">One Bot picks the model and reasoning effort for each task.</h2>
+<h2 align="center">One Bot chooses the model and reasoning effort.</h2>
 
 <p align="center">
   <a href="https://github.com/SENN-AI/orca-keyflow/actions/workflows/checks.yml"><img alt="Linux and Windows checks" src="https://github.com/SENN-AI/orca-keyflow/actions/workflows/checks.yml/badge.svg"></a>
@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="README.md">简体中文</a>　·　<a href="#try-it-in-chat">Try it in chat</a>　·　<a href="#install">Install</a>　·　<a href="#model-selection">Model selection</a>　·　<a href="#run-a-task">Run a task</a>
+  <a href="README.md">简体中文</a> · <a href="#try-it-in-chat">Try it</a> · <a href="#install">Install</a> · <a href="#model-selection">Models</a> · <a href="#run-a-task">Run</a>
 </p>
 
 **Orca Keyflow** is a skill for everyday Bot conversations and project work in Orca. Give one coordinator your request. It can handle small jobs directly, ask other models for independent input, check the evidence and bring back a single answer.

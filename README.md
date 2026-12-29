@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="#快速开始">快速开始</a>　·　<a href="references/bot.md">日常 Bot</a>　·　<a href="references/project.md">项目研发</a>　·　<a href="references/selection.md">选模规则</a>　·　<a href="references/commands.md">命令手册</a>
+  <a href="#快速开始">快速开始</a> · <a href="references/bot.md">日常 Bot</a> · <a href="references/project.md">项目指南</a> · <a href="references/selection.md">选模规则</a>
 </p>
 
 **Orca Keyflow** 是给 Orca Bot 和项目团队用的协作技能。你只跟一个 Bot 说话。它能自己处理小事，也能请别的模型查资料、写稿、挑错，最后给你一份合并好的结果。
@@ -21,8 +21,9 @@
 把这段话复制给能读取 GitHub 的 Orca Bot。用虚构材料试一次，无需 Git 仓库，也不用先安装。
 
 ```text
-请读取 https://raw.githubusercontent.com/SENN-AI/orca-keyflow/main/SKILL.md
-按这套流程写一份两行周报，核对哪些事还没完成。
+请读取下面的技能，给我一份两行周报。
+https://raw.githubusercontent.com/SENN-AI/orca-keyflow/main/SKILL.md
+核对哪些事还没完成。
 周一决定周五试播，周三写完脚本，设备借用还没确认。
 只在这里给草稿，不开其他会话，不外发。
 ```
@@ -36,10 +37,12 @@
 ### 让 Bot 安装并预览分工
 
 ```text
-请把 https://github.com/SENN-AI/orca-keyflow 安装到当前 Bot 的技能目录。
-保留我的设置，遇到同名目录先停下。检查本机有哪些模型和思考档位。
-分别预览“整理会议纪要”和“排查跨模块故障”，告诉我会选谁、为什么。
-只做预览，不派单，不修改默认模型。
+请把这个项目安装到当前 Bot 的技能目录。
+https://github.com/SENN-AI/orca-keyflow
+保留设置，遇到同名目录先停下。
+检查本机有哪些模型和思考档位。
+分别预览“整理会议纪要”和“排查跨模块故障”。
+告诉我会选谁、为什么。只预览，不派单，不改默认模型。
 ```
 
 Bot 无法直接下载时，可以[下载 ZIP](https://github.com/SENN-AI/orca-keyflow/archive/refs/heads/main.zip)，解压后让它读取 [SKILL.md](SKILL.md)。要手动安装，见[本地安装](#本地安装)。
@@ -52,7 +55,7 @@ Bot 无法直接下载时，可以[下载 ZIP](https://github.com/SENN-AI/orca-k
 
 图中是[离线示例](examples/catalog.json)里的虚构型号。实际结果取决于你安装的执行器和它们支持的档位。
 
-| 交给 Bot 的任务 | 建议思考强度 |
+| 交给 Bot 的任务 | 目标档位 |
 | --- | --- |
 | 润色几句话、修正错字 | `low` |
 | 整理会议纪要、修复单点错误 | `medium` |
