@@ -55,13 +55,19 @@ Bot 无法直接下载时，可以[下载 ZIP](https://github.com/SENN-AI/orca-k
 
 图中是[离线示例](examples/catalog.json)里的虚构型号。实际结果取决于你安装的执行器和它们支持的档位。
 
-| 交给 Bot 的任务 | 目标档位 |
+| 交给 Bot 的任务 | 档位 |
 | --- | --- |
-| 润色几句话、修正错字 | `low` |
-| 整理会议纪要、修复单点错误 | `medium` |
-| 设计首页、做市场分析、独立复核 | `high` |
-| 排查并发故障、讨论重大决策 | `xhigh` |
-| 做难以回退的全局架构取舍 | `max` |
+| 润色一段开场白 | `low` |
+| 整理会议纪要 | `medium` |
+| 设计活动首页 | `high` |
+| 排查跨模块并发故障 | `xhigh` |
+| 讨论全局架构取舍 | `max` |
+
+把引号里的任务换成表中任意一条，就能离线查看选模结果和原因。
+
+```sh
+python3 scripts/keyflow.py plan "整理会议纪要" --catalog-file examples/catalog.json
+```
 
 [查看选模依据、预算与额度设置 →](references/selection.md)
 

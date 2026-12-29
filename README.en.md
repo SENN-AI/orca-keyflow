@@ -61,13 +61,15 @@ python3 scripts/keyflow.py plan "Fix a race condition" --catalog-file examples/c
 
 Online, Keyflow checks the current workspace's agents, model IDs and supported effort levels. The coordinator can supply the scope, complexity, stakes and constraints. The rules use these inputs to rank candidates. A model name alone cannot establish quality or price.
 
-| Typical task | Target effort |
+| Example task | Effort |
 | --- | --- |
-| Polish a sentence or change a color | `low` |
-| Summarize notes or fix a small bug | `medium` |
-| Design a page or review a draft | `high` |
-| Investigate a race condition | `xhigh` |
-| Decide on a hard-to-reverse architecture change | `max` when explicitly scoped as architecture |
+| Polish an intro | `low` |
+| Summarize notes | `medium` |
+| Design a homepage | `high` |
+| Fix a race condition | `xhigh` |
+| Plan an architecture change | `max` |
+
+To try each example offline, replace the quoted task in either command above. For the last row, add `--complexity architecture` to mark the decision as hard to reverse.
 
 **Budget modes** include `balanced`, `economy`, `quality` and `included`. The first three are preferences. The last requires models you have verified and marked as included in your plan. The catalog cannot verify billing or remaining credits. Replace the fictional values in the [policy example](examples/policy.json) with trusted data before use.
 
