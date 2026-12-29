@@ -1,5 +1,6 @@
 """Offline subprocess fixture, never touches a real Orca session."""
 from pathlib import Path
+from itertools import count
 import json
 import sys
 import time
@@ -44,8 +45,16 @@ assert args[0] in ("worker-start", "send")
 assert "--full" in args and option("--spec-file", option("--body-file")) == "-"
 text = sys.stdin.buffer.read().decode("utf-8")
 agent = option("--agent", "original")
-with Path("received").open("a", encoding="utf-8") as out:
-    out.write(json.dumps({"argv": args, "body": text}) + "\n")
+# Concurrent append to the same regular file can lose records on Windows.
+# Keep the launch order for sequential calls without serializing parallel workers.
+for number in count():
+    try:
+        out = Path(f"received-{number:04d}.json").open("x", encoding="utf-8")
+    except FileExistsError:
+        continue
+    with out:
+        json.dump({"argv": args, "body": text}, out)
+    break
 if mode == "empty":
     sys.exit(0)
 if mode == "incomplete":

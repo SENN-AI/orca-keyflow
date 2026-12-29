@@ -37,10 +37,8 @@ class Keyflow(unittest.TestCase):
         return json.loads(p.stdout)
 
     def sent(self):
-        path = self.base / "received"
-        if not path.exists():
-            return []
-        return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+        return [json.loads(path.read_text(encoding="utf-8"))
+                for path in sorted(self.base.glob("received-*.json"))]
 
     def test_demo_no_cli_and_single_agent_review(self):
         self.env["ORCA_CLI_COMMAND"] = "absent-placeholder"
@@ -185,7 +183,13 @@ class Keyflow(unittest.TestCase):
         args = ["worker", "资料", "--parallel", "research,write,design", "--launch", "--key", "batch"]
         row = self.invoke(*args)
         self.assertEqual(len(row["workers"]), 3)
-        self.assertEqual(sum("--run" in req["argv"] for req in self.sent()), 2)
+        first, second, third = self.sent()
+        self.assertNotIn("--run", first["argv"])
+        for request in (second, third):
+            argv = request["argv"]
+            self.assertEqual(argv[argv.index("--run") + 1], row["workers"][0]["runId"])
+        self.assertCountEqual([r["argv"][r["argv"].index("--agent") + 1]
+                               for r in (first, second, third)], ["codex", "kimi", "antigravity"])
         self.invoke(*args, code=2)
         self.assertEqual(len(self.sent()), 3)
 
