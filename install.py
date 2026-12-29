@@ -9,9 +9,11 @@ ROOT = Path(__file__).resolve().parent
 FILES = (
     "SKILL.md", "LICENSE", "agents/openai.yaml",
     "scripts/keyflow.py", "scripts/routing.py", "scripts/dispatch.py",
+    "scripts/catalogue.py", "scripts/selection.py",
     "scripts/orca_native.py", "scripts/review_check.py",
     "references/bot.md", "references/project.md", "references/commands.md",
     "references/checker.md", "templates/handoff.md", "examples/config.json",
+    "references/selection.md", "examples/catalog.json", "examples/policy.json",
     "examples/room.txt", "examples/uncertain.txt", "examples/limit.txt",
 )
 

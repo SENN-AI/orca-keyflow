@@ -1,0 +1,46 @@
+{
+  "catalog": {
+    "codex": {
+      "state": "listed",
+      "models": [
+        {
+          "id": "demo-mini",
+          "efforts": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        {
+          "id": "demo-pro",
+          "isDefault": true,
+          "efforts": [
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        }
+      ]
+    },
+    "antigravity": {
+      "state": "listed",
+      "models": [
+        {
+          "id": "demo-visual",
+          "isDefault": true,
+          "efforts": [
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ]
+        }
+      ]
+    },
+    "kimi": {
+      "state": "default_only",
+      "models": []
+    }
+  }
+}

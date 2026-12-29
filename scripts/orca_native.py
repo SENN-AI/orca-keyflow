@@ -44,7 +44,7 @@ def executable():
     return "orca.exe" if os.name == "nt" else "orca"
 
 
-def call(*args, body=None, full=False):
+def call(*args, body=None, full=False, allow_list=False):
     """Use argv for flags and stdin for the task. Do not inherit a paired server."""
     command = [executable(), *args, "--environment", "local", "--json"]
     if full:
@@ -67,7 +67,7 @@ def call(*args, body=None, full=False):
         if not isinstance(code, str) or not re.fullmatch(r"[a-zA-Z0-9_.-]{1,80}", code):
             code = "cli_error"
         raise NativeFailure(code, result.returncode, recovery_fields(data))
-    if not isinstance(data.get("result"), dict):
+    if not isinstance(data.get("result"), (dict, list) if allow_list else dict):
         raise Blocked("Orca 未返回完整结果，先核实原操作。")
     return data["result"]
 

@@ -20,16 +20,16 @@ MODES = ("bot", "project")
 STATUS = (r"只查|只看进度|查进度|查状态|进展如何|做到哪|不要派|不派单|先别派|仅查询|"
           r"(?:不|别|不要|无需)(?:再|另)?开(?:其他|新)?会话|status only|progress only|do not dispatch")
 SENSITIVE = r"上线|部署|发送|发到|(?<!派)发给|群发|外发|发布|推送|转账|付款|下单|删除|清空|迁移|权限|凭证|合并\s*PR|\b(deploy|merge|push|publish|delete|pay|send)\b"
-PROJECT = r"代码|仓库|修复|报错|分支|前端|后端|接口|组件|数据库|回归|提交|\b(pr|ci|git|bug|code|api|tests?)\b"
+PROJECT = r"代码|仓库|修复|报错|分支|前端|后端|接口|组件|数据库|回归|提交|重构|系统架构|\b(pr|ci|git|bug|code|api|tests?)\b"
 SIGNALS = [
-    ("discuss", r"碰撞|辩论|交叉质疑|独立思考|独立想一遍|互相讨论|第二意见|\b(debate|second opinion)\b"),
+    ("discuss", r"碰撞|辩论|交叉质疑|独立思考|思考一下|独立想一遍|互相讨论|第二意见|参与讨论|加入.{0,6}讨论|重大商业决策|\b(debate|second opinion)\b"),
     ("review", r"复审|复核|核对|审查|挑刺|挑错|评审|交叉检查|\breview\b"),
-    ("plan", r"方案|规划|风险|\bplan\b"),
+    ("plan", r"方案|规划|风险|决策|架构取舍|\bplan\b"),
     ("design", r"视觉|设计|海报|动效|布局|交互|\b(ui|ux|design)\b"),
     ("verify", r"验收|测试|回归|验证|\b(tests?|verify)\b"),
-    ("code", r"修复|开发|实现|重构|编程|报错|\b(fix|bug|implement|code)\b"),
+    ("code", r"修复|开发|实现|重构|编程|报错|故障|排查死锁|改.{0,6}按钮.{0,4}颜色|\b(fix|bug|implement|code)\b"),
     ("research", r"搜集|核实|查资料|调研|查找|对比|来源|分析|\b(research|compare|sources?)\b"),
-    ("write", r"文案|周报|整理|简报|摘要|草稿|纪要|总结|脚本|翻译|起草|写(?:一份|一篇)?公告|\b(write|draft|summary|summarize)\b"),
+    ("write", r"文案|周报|整理|简报|摘要|草稿|纪要|总结|脚本|翻译|起草|润色|改写|缩成|精简|写(?:一份|一篇)?公告|\b(write|draft|summary|summarize|polish)\b"),
 ]
 
 
@@ -41,9 +41,11 @@ def load_config(path=None):
         data = json.loads(target.read_text(encoding="utf-8-sig"))
     except (OSError, ValueError) as exc:
         raise Blocked("无法读取个人映射，请检查 JSON 路径、编码和语法。") from exc
-    if not isinstance(data, dict) or set(data) - {"roles", *MODES}:
-        raise Blocked("配置仅接受 roles、bot 和 project。")
-    for mappings in data.values():
+    if not isinstance(data, dict) or set(data) - {"roles", "policy", *MODES}:
+        raise Blocked("配置仅接受 roles、bot、project 和 policy。")
+    for group, mappings in data.items():
+        if group == "policy":
+            continue
         if not isinstance(mappings, dict) or set(mappings) - ROLES.keys():
             raise Blocked("角色名无效，请查看 examples/config.json。")
         for spec in mappings.values():
@@ -87,7 +89,7 @@ def plan(text, agents, *, mode="auto", role=None, config=None, override=None, au
     if not agents:
         raise Blocked("没有可用执行器，保留在主会话处理。")
     if mode == "auto":
-        mode = "project" if re.search(PROJECT, text, re.I) else "bot"
+        mode = "project" if re.search(PROJECT, text, re.I) or role == "code" else "bot"
     config = config or {}
     matches = [key for key, pattern in SIGNALS if re.search(pattern, text, re.I)]
     guarded = boundary(text)

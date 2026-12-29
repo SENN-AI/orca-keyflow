@@ -29,6 +29,11 @@ if verb == "worktree":
 if verb == "agent" and args[0] == "installed":
     done({"agents": [{"id": "codex", "default": True}, {"id": "kimi"}, {"id": "antigravity"}]})
 if verb == "agent" and args[0] == "models":
+    if not option("--agent"):
+        if Path("catalog.json").exists():
+            done(json.loads(Path("catalog.json").read_text(encoding="utf-8")))
+        done([{"agent": agent, "models": [{"id": "demo", "isDefault": True,
+               "efforts": [{"value": "high"}]}]} for agent in ["codex", "antigravity"]])
     if option("--agent") == "kimi":
         print(json.dumps({"ok": False, "error": {"code": "capability_unsupported"}}))
         sys.exit(7)
@@ -38,6 +43,9 @@ if verb != "orchestration":
 if args[0] == "run-current":
     done({"runId": None if mode == "cold" else "run_demo"})
 if args[0] == "worker-show":
+    if "--full" in args:
+        done({"worker": {"startOptions": {"launch": {"effective": {
+            "agent": "codex", "model": "demo", "effort": "high"}}}}})
     done({"dispatchId": option("--dispatch"), "runId": "run_demo", "stage": "settled",
           "settings": {"configured": {"model": "demo"}},
           "state": "succeeded", "followedBy": "another" if mode == "continued" else None})

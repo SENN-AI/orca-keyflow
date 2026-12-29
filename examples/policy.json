@@ -1,0 +1,34 @@
+{
+  "policy": {
+    "budget": "balanced",
+    "allowed_agents": [
+      "codex",
+      "antigravity"
+    ],
+    "profiles": {
+      "codex": {
+        "cost": "included",
+        "family": "writer"
+      },
+      "codex:demo-mini": {
+        "tier": "light"
+      },
+      "codex:demo-pro": {
+        "tier": "strong",
+        "roles": [
+          "code",
+          "plan"
+        ]
+      },
+      "antigravity:demo-visual": {
+        "family": "visual",
+        "roles": [
+          "design",
+          "discuss"
+        ],
+        "cost": "low",
+        "quota": 60
+      }
+    }
+  }
+}

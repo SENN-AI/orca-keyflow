@@ -24,17 +24,17 @@ python3 scripts/keyflow.py worker "对比两套布局" --parallel research,desig
 
 ## 模型和角色
 
-默认按可用 Agent 和任务选择。起草优先 kimi，设计优先 antigravity，研究、方案、开发、验收与复核优先 codex。首选不存在时从本机名单中选。模型与档位默认沿用所选执行器自己的配置。**kimi 只是执行入口，实际模型由本机配置决定。** 目录可见不证明登录、额度、费用或实际用量。
+在线规划和新派单默认从工作区目录自动选择型号与强度。起草、设计、工程、讨论和复核分别考虑执行器专长。见[自动选模与额度说明](selection.md)。**kimi 只是执行入口，实际模型由本机配置决定。** 无目录的入口不会收到虚构的型号参数。
 
 可用角色为 `research`、`write`、`design`、`plan`、`code`、`verify`、`review`、`discuss`。复核或讨论时用 `--author codex` 标记原执行器，自动选择时优先错开。不同执行器仍可能共用同一底层模型。只有一个时另开会话，并说明同源限制。
 
-可选个人映射见[配置示例](../examples/config.json)。只写你要固定的角色。优先级依次是命令行完整选择、当前场景、通用 roles、自动选择。默认读用户主目录下的 `.config/orca-keyflow/config.json`。用 `--config` 指定其他受信文件，不读取未授权项目里的配置。映射只放 agent 和可选的 model、effort，不放密钥。示例中的 ID 须换成你的实际目录值。
+可选个人映射见[配置示例](../examples/config.json)。只写你要固定的角色。选型优先级依次为明确命令行选择、用户指令点名、当前场景、通用 roles、自动选择。预算与允许范围始终有效。默认读用户主目录下的 `.config/orca-keyflow/config.json`。用 `--config` 指定其他受信文件，不读取未授权项目里的配置。角色映射只放 agent 和可选的 model、effort，单独的 policy 配置预算等约束。不放密钥。示例中的 ID 须换成你的实际目录值。
 
 ```json
 {"roles":{"review":{"agent":"codex","model":"your-model-id","effort":"high"}}}
 ```
 
-`doctor --catalog` 额外检查已固定的模型。单次指定用 `--agent`、`--model`、`--effort`。指定档位必须指定模型，指定模型必须指定执行器。真实 worker 预览和启动均检查显式型号。执行器不支持选模时，仅在用户接受本机默认的情况下省略型号和档位。不能用默认值替代用户的明确选择。
+`doctor --catalog` 列出本机模型目录并核对已固定的型号。单次指定用 `--agent`、`--model`、`--effort`。指定档位必须指定模型，指定模型必须指定执行器。真实 worker 预览和启动均检查显式型号。执行器不支持选模时，仅在用户接受本机默认的情况下省略型号和档位。不能用默认值替代用户的明确选择。
 
 ## 实际派发
 
@@ -42,7 +42,7 @@ python3 scripts/keyflow.py worker "对比两套布局" --parallel research,desig
 
 ```sh
 python3 scripts/keyflow.py worker "依据给定材料整理周报" --mode bot --role write --item 18 --launch --key team-18-draft-v1
-python3 scripts/keyflow.py worker --input draft.txt --mode bot --role review --author kimi --item 18 --launch --key team-18-review-v1
+python3 scripts/keyflow.py worker "对照材料核对日期与遗漏" --material draft.txt --mode bot --role review --author kimi --item 18 --launch --key team-18-review-v1
 python3 scripts/keyflow.py status DISPATCH_ID
 python3 scripts/keyflow.py receipt team-18-draft-v1
 python3 scripts/keyflow.py follow DISPATCH_ID "将第一段缩成两句" --item 18 --launch --key team-18-shorten-v2
@@ -63,7 +63,7 @@ python3 scripts/keyflow.py plan "请独立思考首场直播做 20 分钟还是 
 python3 scripts/keyflow.py worker "首场直播做 20 分钟还是 60 分钟，只有两人值班" --role discuss --author codex
 ```
 
-用户点名的模型和档位要转成明确参数，不能仅写在任务里。授权后按上一节执行首轮。等到原派发成功结束，主控提出能区分方案的反例。例如，对方选了 60 分钟，再向原执行者提出“设备只能借到 45 分钟，含调试时间，你会改选哪种，为什么”。用 `follow` 加真实派发 ID 和本轮独立请求键。主控核对回应和真实条件后交一份定案。没有实际续派回执时只能说收到了独立意见。
+脚本能识别常见点名句式。用户指定时要核对结果，复杂句式用明确参数。授权后按上一节执行首轮。等到原派发成功结束，主控提出能区分方案的反例。例如，对方选了 60 分钟，再向原执行者提出“设备只能借到 45 分钟，含调试时间，你会改选哪种，为什么”。用 `follow` 加真实派发 ID 和本轮独立请求键。主控核对回应和真实条件后交一份定案。没有实际续派回执时只能说收到了独立意见。
 
 ## 派审前检查已有轮次
 

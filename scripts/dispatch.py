@@ -110,6 +110,9 @@ def start_one(step, args, text, run_id):
     row["role"] = step["role"]
     effective = row.get("effective") or {}
     requested = {k: step[k] for k in ("agent", "model", "effort") if k in step}
+    row["requested"] = requested
+    row["decision"] = {k: step[k] for k in ("selection", "target", "reason", "cost", "quota",
+                                          "independence", "notice") if k in step}
     if any(effective.get(k) != v for k, v in requested.items()):
         row["warning"] = "执行参数与请求不符或缺证，请核查原派发，勿重复启动。"
     if run_id and row["runId"] != run_id:
