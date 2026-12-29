@@ -1,0 +1,13 @@
+{
+  "roles": {
+    "verify": {"agent": "codex"}
+  },
+  "bot": {
+    "write": {"agent": "kimi"},
+    "design": {"agent": "antigravity"}
+  },
+  "project": {
+    "code": {"agent": "codex"},
+    "design": {"agent": "antigravity"}
+  }
+}

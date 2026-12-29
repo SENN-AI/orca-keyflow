@@ -1,5 +1,8 @@
 # Local-only evidence and credentials
 .local/
+/config.json
+*.local.json
+receipts/
 private/
 .trash/
 .env

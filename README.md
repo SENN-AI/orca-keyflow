@@ -3,74 +3,99 @@
 [![Checks](https://github.com/SENN-AI/orca-keyflow/actions/workflows/checks.yml/badge.svg)](https://github.com/SENN-AI/orca-keyflow/actions/workflows/checks.yml)
 [![MIT License](https://img.shields.io/badge/license-MIT-24635a)](LICENSE)
 
-**换人接手，审过几轮有据可查，当前版本还缺什么一目了然。**
+**你只管说要什么。让一个主控接单、分工、核对结果，再回你一份能用的成品。**
 
-Orca Keyflow 是一套给多 Agent 研发团队用的交接流程，附带一款离线审查次数核对工具。可以给 Agent 读，也可以单独运行 Python 脚本。无需账号、模型密钥或数据库。
+Orca Keyflow 是给日常 Bot 和项目团队用的多模型协作 Skill。写周报、做调研、整理会议记录都能用。有一个模型就能开始，有多个模型可以分工、交叉核对。日常任务不需要代码仓库。
 
-> **Two reviews used. No report for the current revision.**
+[试用一句话](#试用一句话) · [日常 Bot](references/bot.md) · [项目研发](references/project.md) · [进阶命令](references/commands.md) · [审次核对](references/checker.md)
+
+## 试用一句话
+
+把下面这段发给能读取 GitHub 的 Orca Bot 或项目主控。
+
+```text
+请读取 https://raw.githubusercontent.com/SENN-AI/orca-keyflow/main/SKILL.md
+按它在这次对话里试用。把下面三句话整理成周报，核对有没有把计划写成已完成。
+只回草稿，不外发，不开其他会话。
+周一决定周五试播，周三完成脚本，设备借用还没确认。
+```
+
+你应当收到类似这样的内容。
+
+> **本周完成**　试播脚本已于周三完成。
 >
-> A portable workflow and offline CLI for multi-agent handoffs. Keep the review count across revisions and check which reports still apply.
+> **接下来**　计划周五试播，设备借用待确认。
+>
+> **核对结果**　目前没有试播完成或设备到位的证据。
 
-## 一个常见的误会
+想长期使用，可以把下一段也发给它。
 
-同一个 PR，第一位同事审了 A，第二位同事审了修复版 B。开发者又提交了 C。你新开一个会话，问“还能再审一次吗？”
+```text
+请把 https://github.com/SENN-AI/orca-keyflow 安装到当前 Bot 或项目能读取的技能目录。
+保留原有设置，遇到同名目录不覆盖。检查可用的执行器，用通俗的话告诉我
+谁适合写稿、查资料、做设计和复核。先预览分工，不发真实任务。
+```
 
-| 版本 | 发生了什么 | 到这一版已用几轮 | 这一版有审查报告吗 |
-| --- | --- | ---: | --- |
-| A | 首轮发现离线保存会丢数据 | 1 | 有 |
-| B | 复审发现断网重试会重复保存 | 2 | 有 |
-| C | 修复重试逻辑，换人接手 | 2 | 没有 |
+如果 Bot 无法下载或安装，可[下载 ZIP](https://github.com/SENN-AI/orca-keyflow/archive/refs/heads/main.zip)，解压后让它直接读 [SKILL.md](SKILL.md)。首次读说明不会自动安装或改变模型配置。
 
-如果项目规定最多两轮，**C 已经用完审查次数，同时 C 还没有审查报告**。这两件事可以同时成立。主控应该说明缺口、完成必要验证并按项目规则处理，不能靠换会话再派一轮，也不能把 B 的结果算给 C。
+已有可用模型，想体验一次真正的分工？确认接受模型用量后，继续用上面的虚构材料说。
 
-## 跑一遍示例
+> 用 Keyflow 整理这三句话。允许用我已配置的执行器开一个会话写稿，再开一个会话独立核对。有不同模型就错开用。只交一份周报，告诉我谁实际参与了，不外发。
 
-准备 Git 和 Python 3.11 或更新版本。在终端执行下面的命令。Windows 可将 `python3` 换成 `py -3`。
+## 日常怎么用
+
+| 你说 | 主控怎么做 |
+| --- | --- |
+| “把这段话改得更客气。” | 直接给改稿，不额外起人 |
+| “先让另一个模型独立想一遍，你俩碰撞一下，最后你来定。” | 先各自判断，再把关键反例交回原执行者，主控给出取舍与依据 |
+| “比较三个选题。资料和受众分开看，最后只给我一个推荐。” | 经授权后并行查证独立问题，主控说明依据和取舍 |
+| “根据会议纪要写公告，再找另一个模型挑错。” | 先起草，再让独立会话对照原材料核对数字、日期和遗漏 |
+| “昨天那份做到哪了？只查进度。” | 查原事项和执行者，不唤醒旧任务，不重复做 |
+| “修复登录页报错，按钮样式也要调整。” | 读项目约定，按写入范围和依赖安排修复、界面与验证，保留同例复测证据 |
+
+Bot 也能管项目。原事项追踪的是**谁在做、交付给谁**，项目版本决定**哪次结果还能用**。交接时两种信息都要保留。
+
+## 它怎样选模型
+
+| 成果 | 无配置时优先尝试的执行器 |
+| --- | --- |
+| 起草、整理 | Kimi |
+| 页面、视觉、交互 | Antigravity |
+| 第二意见与讨论 | 优先 Antigravity，已知主控时尽量错开 |
+| 调研、方案、工程、验收 | Codex |
+| 独立复核 | 有作者信息时尽量换执行器，否则用新会话 |
+
+优先项没有安装时从本机可用名单里选。你可以[自定义角色映射](examples/config.json)。点名的执行器、模型或思考强度不可用时会停下说明。执行器名不保证底层模型、价格或额度。不同服务商接收材料前，先核对授权与数据范围。
+
+## 工具能做什么
+
+- **零配置体验**　只读 Skill 即可使用流程。配套脚本用 Python 标准库，不需要 pip 或本项目专用密钥。
+- **真实调度**　已配置的 Orca 会话可以通过原生接口派发、续接、查看状态和核对回执。只有授权范围内的任务才执行。脚本的真实启动与续接都需要显式 `--launch` 和请求键，可能产生模型费用。
+- **交接防重**　原事项与执行记录是依据。本机相同请求键重复提交会被拦住。跨设备或绕开脚本时，仍需由主控在原系统核实。脚本没有给执行器加权限沙箱。
+- **版本验收**　两轮审查分别覆盖 A、B，改到 C 后仍然已用两轮，但 C 还没有报告。[离线核对工具](references/checker.md)把这两件事分开计算。交付可复用[交接单](templates/handoff.md)。
+
+## 安装和验证
+
+下载解压后在目录中运行。建议 Python 3.11 或更新版本。Windows 可将 `python3` 换成 `py -3`。
 
 ```sh
-git clone https://github.com/SENN-AI/orca-keyflow.git
-cd orca-keyflow
-python3 scripts/review_check.py "demo/notes#18" rev-c --limit 2 --input examples/limit.txt --complete
+python3 scripts/keyflow.py demo
+python3 scripts/keyflow.py demo --single
+python3 install.py
 ```
 
-你会看到下面的结果。这个示例故意用满两轮，**退出码 1 是预期结果**。
+前两条离线演示分工，第三条只预览安装位置。需要安装时运行 `python3 install.py --apply`。默认写入用户主目录下的 `.agents/skills/orca-keyflow`，可用 `--skills-dir` 选择当前 Bot 或项目自己的技能父目录。安装器只创建新目录并复制技能文件。按宿主规则重新加载技能，或让主控直接读取入口文件。
 
-```json
-{"started": 2, "reported_at_head": 0, "limit": 2, "reasons": ["limit"]}
-```
-
-用同一条命令替换输入文件，还可以试另外两种情况。
-
-| 输入文件 | 退出码 | 含义 |
-| --- | ---: | --- |
-| [room.txt](examples/room.txt) | 0 | 还有余量。是否需要再审由主控判断 |
-| [limit.txt](examples/limit.txt) | 1 | 两轮用完，停止派审 |
-| [uncertain.txt](examples/uncertain.txt) | 2 | 上次请求有没有启动还不清楚，先去查原回执 |
-
-`--complete` 表示你已核实所有相关来源。脚本只检查你提供的记录，不会联网查 PR、启动 Agent、锁定并发任务或批准合并。完整规则见[输入格式与返回值](references/checker.md)。
-
-## 放进现有工作流
-
-**给 Agent 使用**　让它读取本仓库的 [SKILL.md](SKILL.md)。支持本地 Skill 的客户端也可以把整个目录放进自己的技能目录，保留相对路径。无需覆盖已有配置。
-
-> 请按 orca-keyflow 接手这个 PR。先只读核实谁还在做、哪些审查属于同一轮、当前提交有哪些有效证据。列出接下来能做的事和仍需授权的动作。先不要派单或改代码。
-
-**给团队使用**　把[交接单](templates/handoff.md)里需要的部分放进原工单。一个人负责协调，其他人只需交付各自的结果和证据。
-
-1. **接手前查在途任务。** 原执行者还在做就沿用。回执丢失先查状态，避免两个人同时写同一块代码。
-2. **审查和 CI 可以同时进行。** 前提是版本一致、权限齐备、两者互不依赖。中途改了代码，重新核对证据覆盖范围。
-3. **交付时分开说清楚。** 本地测试、CI、真机和外部服务各自验证了什么？反复出现的故障尽量补成自动回归用例。
-
-## 开发与验证
+在实际 Orca 会话的工作目录中，用脚本绝对路径执行 `doctor`。真实调度需要本机 Orca CLI、可用的执行器和有效的账号。目录可见不代表已登录。首次使用先看[调度与恢复手册](references/commands.md)。
 
 ```sh
 python3 -B -m unittest discover -s tests -v
 ```
 
-测试使用虚构记录，通过子进程运行真实命令。CI 覆盖 Linux 和 Windows。欢迎提交可复现的最小例子，工单和 PR 中请勿粘贴私有仓库内容、凭证或真实会话记录。
+CI 在 Linux 和 Windows 上运行命令行测试。Orca 接口由隔离的离线进程模拟，测试不会调用真实模型。请不要在公开 Issue 和 PR 中提交私有材料、配置、凭证或会话记录。
 
 ## 来源与许可
 
-工作流设计受到 [Paul-Jeo/orca-flow](https://github.com/Paul-Jeo/orca-flow) 的启发，尤其是让审查与 CI 并行、把重复故障转化为自动检查的思路。本项目独立实现，重点在交接、审次核对和版本证据。项目与 Orca 官方无隶属关系。
+[Paul-Jeo/orca-flow](https://github.com/Paul-Jeo/orca-flow) 启发了按任务轻重分流、跨模型复核、让 CI 与审查并行及把重复故障转成回归检查的做法。Keyflow 独立实现了面向日常 Bot 和项目的流程，未复制该仓库源码。本项目与 Orca 官方无隶属关系。
 
 [MIT License](LICENSE) · SENN-AI
