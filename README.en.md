@@ -2,7 +2,7 @@
   <img src="assets/orca-keyflow.jpg" alt="Orca Keyflow" width="100%">
 </p>
 
-<h2 align="center">One Bot chooses the model and reasoning effort.</h2>
+<h2 align="center">Tell one Bot what you need. It coordinates the work.</h2>
 
 <p align="center">
   <a href="https://github.com/SENN-AI/orca-keyflow/actions/workflows/checks.yml"><img alt="Linux and Windows checks" src="https://github.com/SENN-AI/orca-keyflow/actions/workflows/checks.yml/badge.svg"></a>
@@ -13,22 +13,56 @@
   <a href="README.md">简体中文</a> · <a href="#try-it-in-chat">Try it</a> · <a href="#install">Install</a> · <a href="#model-selection">Models</a> · <a href="#run-a-task">Run</a>
 </p>
 
-**Orca Keyflow** is a skill for everyday Bot conversations and project work in Orca. Give one coordinator your request. It can handle small jobs directly, ask other models for independent input, check the evidence and bring back a single answer.
+**Orca Keyflow is a skill that lets one Orca Bot coordinate several AI models.** It checks which models are available and picks a model and reasoning level for each step based on the task and your budget. You can skip the extra chat windows and the copying back and forth.
+
+> “Write a weekly summary in two lines. Ask another model to review it against the notes.”
+
+Give the Bot your notes once. It can have one model write the update, give a second model the same notes and draft to check, then return one corrected version.
+
+### Where it helps
+
+- **Everyday work.** Handle a quick edit in chat. Check that a weekly update separates plans from completed work.
+- **Content and decisions.** Ask for one recommendation from three ideas. One model can check the facts while another considers the audience.
+- **Software projects.** Use less reasoning for a button color change. Give a hard-to-reproduce bug more attention and check the fix against the original failure.
+- **Ongoing work.** Ask to continue draft three. The Bot looks for that version and its history. A progress check doesn't restart work.
+
+**For a second opinion, ask for one explicitly.** “Think carefully” may keep the task in the current chat. With only one model, the Bot can use a fresh session for a second pass.
+
+You decide which materials can be shared, what you can spend and whether anything goes out. An extra review can use more credits and still miss mistakes.
 
 ## Try it in chat
 
-Paste this into an Orca Bot that can read GitHub. No Git repository or installation is needed for this example.
+Paste this into an Orca Bot that can read GitHub. This exercise stays in one chat and needs no installation or code.
 
 ```text
-Read https://raw.githubusercontent.com/SENN-AI/orca-keyflow/main/SKILL.md
-Use this workflow to write a two-line weekly update in English.
-We scheduled a Friday rehearsal. The script is done. Equipment is unconfirmed.
-Keep plans separate from completed work. Reply here only. No other sessions.
+Read the skill below. Try it in this chat only.
+https://raw.githubusercontent.com/SENN-AI/orca-keyflow/main/SKILL.md
+Write a two-line weekly update. Separate completed work from next steps.
+As of Thursday noon, the team has 8 scripts planned.
+Sam finished 5 on Wednesday. On Thursday, Sam retitled 2 of those
+and finished 1 more from the original 8.
+A Friday 8 pm rehearsal is planned. The venue is unconfirmed.
+Jo must confirm the venue by 4 pm Thursday.
+Flag missing details. Do not open other sessions or send anything.
 ```
 
-> **Done** — The script is ready.
+**Check two details.** Changing a title doesn't add a script. The notes don't say who will write the remaining two.
+
+> **Done** — 6 of 8 scripts are complete. Two got new titles.
 >
-> **Next** — The rehearsal is planned for Friday. The equipment still needs confirmation.
+> **Next** — The last 2 scripts have no named owner or deadline. Jo must confirm the venue by 4 pm Thursday for the planned Friday 8 pm rehearsal.
+
+<details>
+<summary><strong>What happened in two live trials?</strong></summary>
+
+We used fictional inputs in real Orca sessions. The coordinating Bot ran each step, and Keyflow chose models and effort levels from the local catalog.
+
+- **Weekly update.** The first model drafted the update at `medium` effort and assigned the remaining scripts to Sam without evidence. A second model, configured for `high` effort, caught that assumption and asked if the new script was part of the original eight. The coordinator clarified the count and sent feedback to the original session. The final draft kept the total at six and marked the owner and deadline as unspecified. The exercise above includes that clarification.
+- **Stale search results.** At `xhigh` effort, the model suggested numbering searches. We ran a small program that searched for apple, banana and apple again, then returned results in reverse order. The original code showed stale results after two of three responses. Matching the search term still failed once. Accepting only the newest request ID passed all three checks.
+
+The coordinator had to prompt the writer for a completion report after the first draft appeared. Seeing a draft alone didn't confirm the task was closed. We didn't compare costs or turnaround times.
+
+</details>
 
 ## Install
 
@@ -46,7 +80,7 @@ The demos use fictional models, without contacting Orca. The installer previews 
 python3 install.py --apply
 ```
 
-The default destination is `~/.agents/skills/orca-keyflow`. Use `--skills-dir` to choose a different parent. The installer refuses to replace an existing directory. Reload skills in your host or point your Bot directly to [SKILL.md](SKILL.md).
+The default destination is `~/.agents/skills/orca-keyflow`. Use `--skills-dir` to choose a different parent. The installer refuses to replace an existing directory. Reload skills in your host or point your Bot directly to [SKILL.md](SKILL.md). Ask your Bot to use Keyflow. A preview shows a plan. The Bot needs to start each step and check its result.
 
 ## Model selection
 
