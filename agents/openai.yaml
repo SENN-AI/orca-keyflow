@@ -1,0 +1,4 @@
+interface:
+  display_name: "Orca Keyflow"
+  short_description: "交接多 Agent 研发任务，核对重复派单、复审轮次和当前版本的验收证据"
+  default_prompt: "请用 $orca-keyflow 只读核对这次交接，列出在途任务、已用审次、当前版本证据和下一步。"
