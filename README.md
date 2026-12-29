@@ -2,7 +2,7 @@
   <img src="assets/orca-keyflow.jpg" alt="Orca Keyflow" width="100%">
 </p>
 
-<h2 align="center">你说想要什么结果，Bot 来分工、检查、交稿</h2>
+<h2 align="center">你提需求，Bot 负责分工</h2>
 
 <p align="center">
   <a href="https://github.com/SENN-AI/orca-keyflow/actions/workflows/checks.yml"><img alt="Linux 和 Windows 测试" src="https://github.com/SENN-AI/orca-keyflow/actions/workflows/checks.yml/badge.svg"></a>
@@ -14,7 +14,7 @@
   <a href="#快速开始">快速开始</a> · <a href="references/bot.md">日常 Bot</a> · <a href="references/project.md">项目指南</a> · <a href="references/selection.md">选模规则</a>
 </p>
 
-**Orca Keyflow 是给 Orca Bot 用的协作技能。** 你只跟一个 Bot 说话，它会看你有哪些 AI 可用，按任务难度和预算选模型、调思考强度。你不用先搞懂每个型号，也不用在几个聊天窗口之间来回复制答案。
+**用 Orca Keyflow，一个 Bot 就能安排多个 AI 协作。** 它会查看你在 Orca 里能用哪些模型，再按任务难度和预算选模型、调思考强度。你不用先搞懂每个型号，也不用在几个聊天窗口之间来回复制答案。
 
 > “把这周的记录整理成两行周报，再请另一个模型对照原文复核。”
 
@@ -60,7 +60,7 @@ https://raw.githubusercontent.com/SENN-AI/orca-keyflow/main/SKILL.md
 - **写周报。** 负责起草的模型用了 `medium` 档，擅自把剩下两条脚本也分给了小夏。另一个模型按 `high` 档启动复核，指出原文没这样安排，还问新写的那条算不算在原定 8 条里。Bot 补清测试条件，交回原会话修改。最终稿保留了 6 条的完成数，把剩余工作的负责人和截止时间标为“未注明”。上面的练习已补清计数条件。
 - **查搜索框偶尔显示旧结果的原因。** 这次选了 `xhigh` 档。我们按“苹果 → 香蕉 → 苹果”的顺序搜索，让三次结果倒过来返回。用小程序重放时，原写法在 3 次返回中显示错了 2 次，只比关键词仍错 1 次。按模型建议给每次搜索编号、只接收最新编号的结果，3 次都显示正确。
 
-周报初稿写完后，Bot 还提醒了一次，才收到正式完成回报。能看到草稿和确认任务结束是两回事。这两次实测没有比较耗时或费用。
+实测中，初稿写完后还需要提醒一次，才收到完成回报。给复核者补充说明也多触发了一次回复，内容重复，只算一次复核。这两次实测没有比较耗时或费用。
 
 </details>
 

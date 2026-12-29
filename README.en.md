@@ -60,7 +60,7 @@ We used fictional inputs in real Orca sessions. The coordinating Bot ran each st
 - **Weekly update.** The first model drafted the update at `medium` effort and assigned the remaining scripts to Sam without evidence. A second model, configured for `high` effort, caught that assumption and asked if the new script was part of the original eight. The coordinator clarified the count and sent feedback to the original session. The final draft kept the total at six and marked the owner and deadline as unspecified. The exercise above includes that clarification.
 - **Stale search results.** At `xhigh` effort, the model suggested numbering searches. We ran a small program that searched for apple, banana and apple again, then returned results in reverse order. The original code showed stale results after two of three responses. Matching the search term still failed once. Accepting only the newest request ID passed all three checks.
 
-The coordinator had to prompt the writer for a completion report after the first draft appeared. Seeing a draft alone didn't confirm the task was closed. We didn't compare costs or turnaround times.
+The coordinator had to prompt the writer for a completion report after the first draft appeared. A clarification to the reviewer triggered a duplicate response, which we counted as one review. We didn't compare costs or turnaround times.
 
 </details>
 
